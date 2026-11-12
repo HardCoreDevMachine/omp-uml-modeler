@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>UML Class Diagram</title>
+<style>
+:root {
+  color-scheme: dark;
+  --rosewater: #f2d5cf;
+  --flamingo: #eebebe;
+  --pink: #f4b8e4;
+  --mauve: #ca9ee6;
+  --red: #e78284;
+  --maroon: #ea999c;
+  --peach: #ef9f76;
+  --yellow: #e5c890;
+  --green: #a6d189;
+  --teal: #81c8be;
+  --sky: #99d1db;
+  --sapphire: #85c1dc;
+  --blue: #8caaee;
+  --lavender: #babbf1;
+  --text: #c6d0f5;
+  --subtext1: #b5bfe2;
+  --subtext0: #a5adce;
+  --overlay2: #949cbb;
+  --overlay1: #838ba7;
+  --overlay0: #737994;
+  --surface2: #626880;
+  --surface1: #51576d;
+  --surface0: #414559;
+  --base: #303446;
+  --mantle: #292c3c;
+  --crust: #232634;
+  --on-color: #303446;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  background: var(--crust);
+  color: var(--text);
+}
+:root[data-theme="latte"] {
+  color-scheme: light;
+  --rosewater: #dc8a78;
+  --flamingo: #dd7878;
+  --pink: #ea76cb;
+  --mauve: #8839ef;
+  --red: #d20f39;
+  --maroon: #e64553;
+  --peach: #fe640b;
+  --yellow: #df8e1d;
+  --green: #40a02b;
+  --teal: #179299;
+  --sky: #04a5e5;
+  --sapphire: #209fb5;
+  --blue: #1e66f5;
+  --lavender: #7287fd;
+  --text: #4c4f69;
+  --subtext1: #5c5f77;
+  --subtext0: #6c6f85;
+  --overlay2: #7c7f93;
+  --overlay1: #8c8fa1;
+  --overlay0: #9ca0b0;
+  --surface2: #acb0be;
+  --surface1: #bcc0cc;
+  --surface0: #ccd0da;
+  --base: #eff1f5;
+  --mantle: #e6e9ef;
+  --crust: #dce0e8;
+  --on-color: #4c4f69;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 980px; overflow: hidden; }
+button, input, select, textarea { font: inherit; }
+button { color: inherit; background: var(--surface0); border: 1px solid var(--surface2); border-radius: 5px; cursor: pointer; }
+button:hover { background: var(--surface1); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--lavender); outline-offset: 1px; }
+input, select, textarea { color: var(--text); background: var(--surface0); border: 1px solid var(--surface2); border-radius: 4px; padding: 7px 9px; width: 100%; }
+textarea { min-height: 88px; resize: vertical; line-height: 1.4; }
+header { min-height: 72px; display: grid; grid-template-columns: minmax(190px, auto) minmax(280px, 1fr) auto; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--surface0); background: var(--mantle); }
+.header-brand { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.header-eyebrow { color: var(--sapphire); font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+header strong { white-space: nowrap; font-size: 15px; }
+.header-document { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.title-field { display: flex; align-items: center; gap: 9px; margin: 0; color: var(--subtext1); font-size: 11px; white-space: nowrap; }
+#title { max-width: none; min-width: 0; padding: 7px 9px; font-size: 14px; }
+#file-path { display: block; min-width: 0; color: var(--subtext0); font: 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.header-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 28px; padding: 5px 7px; font-size: 11px; white-space: nowrap; }
+.button-icon { color: var(--lavender); font-size: 12px; line-height: 1; }
+.primary { color: var(--base); background: var(--blue); border-color: var(--blue); }
+.primary:hover { color: var(--base); background: var(--lavender); }
+.theme-toggle { border-color: var(--mauve); }
+#app { height: calc(100vh - 72px); display: grid; grid-template-columns: 192px minmax(460px, 1fr) 420px; }
+aside { background: var(--mantle); overflow: auto; }
+#palette { border-right: 1px solid var(--surface0); padding: 16px 12px; }
+#inspector { border-left: 1px solid var(--surface0); padding: 18px; min-width: 0; }
+.panel-title { margin: 0 0 12px; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--subtext0); }
+.tool-group { border-bottom: 1px solid var(--surface0); margin-bottom: 18px; padding-bottom: 16px; }
+.tool-group:last-child { border: 0; }
+.tool-button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 6px 8px; margin-top: 5px; text-align: left; font-size: 12px; }
+.tool-button.active { border-color: var(--lavender); background: var(--surface0); }
+.tool-icon { flex: 0 0 22px; width: 22px; height: 22px; margin: 0; border: 1px solid var(--overlay1); border-radius: 4px; display: inline-grid; place-items: center; color: var(--sky); font: 12px ui-monospace, monospace; }
+.tool-label { min-width: 0; }
+.help { margin: 0; color: var(--subtext0); font-size: 12px; line-height: 1.5; }
+#canvas-scroll { background: var(--base); overflow: auto; position: relative; }
+#diagram { display: block; width: 2400px; height: 1600px; touch-action: none; }
+.node { cursor: move; }
+.node rect { fill: var(--surface1); stroke: var(--surface2); stroke-width: 1.4; }
+.node .header { fill: var(--surface2); }
+.node.interface .header { fill: var(--sapphire); }
+.node.enumeration .header { fill: var(--yellow); }
+.node.interface .stereotype, .node.interface .name, .node.enumeration .stereotype, .node.enumeration .name { fill: var(--on-color); }
+.node.selected rect { stroke: var(--lavender); stroke-width: 3; }
+.node text { fill: var(--text); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 14px; pointer-events: none; }
+.node .stereotype { font-size: 11px; font-style: italic; }
+.node .member { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.comment { cursor: move; }
+.comment .paper { fill: var(--surface1); stroke: var(--yellow); stroke-width: 1.4; }
+.comment .fold { fill: var(--surface2); stroke: var(--yellow); stroke-width: 1.2; }
+.comment.selected .paper, .comment.selected .fold { stroke: var(--lavender); stroke-width: 3; }
+.comment text { fill: var(--text); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; pointer-events: none; }
+.annotation-link { fill: none; stroke: var(--overlay1); stroke-width: 1.3; stroke-dasharray: 4 4; pointer-events: none; }
+.edge { fill: none; stroke: var(--overlay1); stroke-width: 1.5; pointer-events: none; }
+.edge.dashed { stroke-dasharray: 7 5; }
+.edge.selected { stroke: var(--lavender); stroke-width: 3; }
+.edge-hit { stroke: transparent; stroke-width: 14; cursor: pointer; }
+.edge-label { fill: var(--text); font-size: 12px; paint-order: stroke; stroke: var(--base); stroke-width: 3px; stroke-linejoin: round; }
+section label { display: block; margin-top: 12px; color: var(--subtext1); font-size: 12px; }
+section label > input, section label > select, section label > textarea { margin-top: 5px; }
+.inline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.inline > label { min-width: 0; }
+.inspector-actions { display: flex; gap: 8px; margin-top: 18px; }
+.inspector-actions button { min-height: 36px; padding: 8px 11px; }
+.danger { color: var(--rosewater); border-color: var(--red); }
+.empty { color: var(--subtext0); font-size: 13px; line-height: 1.5; }
+.member-section { border-top: 1px solid var(--surface0); margin-top: 18px; padding-top: 14px; }
+.member-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--subtext1); font-size: 12px; font-weight: 600; }
+.member-heading button { padding: 6px 8px; font-size: 12px; }
+.member-hint { margin: 6px 0 8px; color: var(--subtext0); font-size: 11px; line-height: 1.4; }
+.member-row { display: grid; grid-template-columns: minmax(98px, .75fr) minmax(0, 1.5fr) 32px; gap: 9px; align-items: center; margin-top: 10px; padding: 11px; border: 1px solid var(--surface0); border-radius: 5px; background: var(--surface0); }
+.member-row.attribute .attribute-visibility, .member-row.operation .operation-visibility { grid-column: 1; grid-row: 1; }
+.member-row.attribute .attribute-name, .member-row.operation .operation-name { grid-column: 2; grid-row: 1; }
+.member-row.attribute .attribute-type { grid-column: 1 / span 2; grid-row: 2; }
+.member-row.attribute .attribute-multiplicity { grid-column: 1 / span 2; grid-row: 3; }
+.member-row.operation .operation-parameters { grid-column: 1 / span 2; grid-row: 2; }
+.member-row.operation .operation-return-type { grid-column: 1 / span 2; grid-row: 3; }
+.member-field { display: flex !important; flex-direction: column; gap: 4px; min-width: 0; margin: 0 !important; color: var(--subtext0); font-size: 10px; letter-spacing: .02em; line-height: 1.1; text-transform: uppercase; }
+.member-field input, .member-field select { margin: 0 !important; }
+.member-row [data-remove-member] { grid-column: 3; grid-row: 1 / span 3; align-self: start; width: 32px; height: 32px; color: var(--rosewater); border-color: var(--red); }
+.member-row input, .member-row select { min-width: 0; min-height: 32px; padding: 6px 8px; font-size: 13px; }
+#relationship-guide { margin: 0; color: var(--sky); font-size: 12px; line-height: 1.5; }
+.comment-targets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 10px; }
+.comment-target { display: flex !important; align-items: center; gap: 6px; min-width: 0; margin: 0 !important; color: var(--subtext1); font-size: 12px; }
+.comment-target input { width: auto; margin: 0; }
+#status { position: fixed; z-index: 2; left: 208px; bottom: 14px; max-width: 52vw; padding: 8px 11px; border: 1px solid var(--surface2); border-radius: 5px; background: color-mix(in srgb, var(--mantle) 92%, transparent); color: var(--subtext1); font-size: 12px; opacity: 0; transform: translateY(4px); transition: opacity .16s, transform .16s; pointer-events: none; }
+#status.visible { opacity: 1; transform: translateY(0); }
+#status.error { border-color: var(--red); color: var(--rosewater); }
+@media (max-width: 1100px) {
+  body { min-width: 980px; }
+  header { min-height: 108px; grid-template-columns: minmax(190px, 1fr) auto; grid-template-rows: auto auto; }
+  .header-document { grid-column: 1 / -1; grid-row: 2; }
+  #app { height: calc(100vh - 108px); grid-template-columns: 176px minmax(400px, 1fr) 400px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-brand">
+    <span class="header-eyebrow">UML</span>
+    <strong>Диаграмма классов</strong>
+  </div>
+  <div class="header-document">
+    <label class="title-field" for="title">Название <input id="title" aria-label="Название диаграммы"></label>
+    <span id="file-path"></span>
+  </div>
+  <div class="header-actions">
+    <button id="fit" type="button"><span class="button-icon" aria-hidden="true">⌖</span><span>К выбранному</span></button>
+    <button id="confirm" class="primary" type="button"><span class="button-icon" aria-hidden="true">✓</span><span>Записать XMI</span></button>
+    <button id="theme-toggle" class="theme-toggle" type="button" title="Переключить на светлую тему Catppuccin Latte" aria-label="Переключить на светлую тему Catppuccin Latte" aria-pressed="false"><span class="button-icon" aria-hidden="true">☼</span><span class="theme-label">Latte</span></button>
+  </div>
+</header>
+<div id="app">
+  <aside id="palette" aria-label="Инструменты диаграммы">
+    <div class="tool-group">
+      <h2 class="panel-title">Элементы</h2>
+      <button class="tool-button element-tool" data-kind="class" type="button" title="Добавить класс"><span class="tool-icon">▣</span><span class="tool-label">Класс</span></button>
+      <button class="tool-button element-tool" data-kind="interface" type="button" title="Добавить интерфейс"><span class="tool-icon">◫</span><span class="tool-label">Интерфейс</span></button>
+      <button class="tool-button element-tool" data-kind="enumeration" type="button" title="Добавить перечисление"><span class="tool-icon">☷</span><span class="tool-label">Перечисление</span></button>
+      <button id="add-comment" class="tool-button" type="button" title="Добавить UML-комментарий"><span class="tool-icon">✎</span><span class="tool-label">Комментарий</span></button>
+    </div>
+    <div class="tool-group">
+      <h2 class="panel-title">Новая связь</h2>
+      <button class="tool-button relation-tool" data-kind="association" type="button" title="Нарисовать ассоциацию"><span class="tool-icon">—</span><span class="tool-label">Ассоциация</span></button>
+      <button class="tool-button relation-tool" data-kind="aggregation" type="button" title="Нарисовать агрегацию"><span class="tool-icon">◇</span><span class="tool-label">Агрегация</span></button>
+      <button class="tool-button relation-tool" data-kind="composition" type="button" title="Нарисовать композицию"><span class="tool-icon">◆</span><span class="tool-label">Композиция</span></button>
+      <button class="tool-button relation-tool" data-kind="generalization" type="button" title="Нарисовать наследование"><span class="tool-icon">▷</span><span class="tool-label">Наследование</span></button>
+      <button class="tool-button relation-tool" data-kind="realization" type="button" title="Нарисовать реализацию"><span class="tool-icon">⇢</span><span class="tool-label">Реализация</span></button>
+      <button class="tool-button relation-tool" data-kind="dependency" type="button" title="Нарисовать зависимость"><span class="tool-icon">⇢</span><span class="tool-label">Зависимость</span></button>
+    </div>
+    <div class="tool-group">
+      <h2 class="panel-title">Как добавить связь</h2>
+      <p id="relationship-guide">1. Выбери значок связи. 2. Кликни исходный элемент. 3. Кликни целевой элемент.</p>
+    </div>
+    <div class="tool-group">
+      <h2 class="panel-title">Работа с диаграммой</h2>
+      <p class="help">Перетаскивай элементы и комментарии. Выбери объект, чтобы открыть свойства справа. Delete удаляет выбранное.</p>
+    </div>
+  </aside>
+  <main id="canvas-scroll" aria-label="Diagram canvas">
+    <svg id="diagram" viewBox="0 0 2400 1600" role="img" aria-label="Editable UML class diagram">
+      <defs>
+        <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="var(--surface0)" stroke-width="1"/></pattern>
+        <marker id="open-triangle" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto"><path d="M 1 1 L 11 6 L 1 11 Z" fill="var(--base)" stroke="var(--lavender)" stroke-width="1.3"/></marker>
+        <marker id="closed-triangle" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto"><path d="M 1 1 L 11 6 L 1 11 Z" fill="var(--surface1)" stroke="var(--lavender)" stroke-width="1.3"/></marker>
+        <marker id="open-arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto"><path d="M 1 1 L 11 6 L 1 11" fill="none" stroke="var(--lavender)" stroke-width="1.3"/></marker>
+        <marker id="open-diamond" viewBox="0 0 16 12" refX="6" refY="6" markerWidth="12" markerHeight="10" orient="auto"><path d="M 1 6 L 6 1 L 11 6 L 6 11 Z" fill="var(--base)" stroke="var(--lavender)" stroke-width="1.3"/></marker>
+        <marker id="filled-diamond" viewBox="0 0 16 12" refX="6" refY="6" markerWidth="12" markerHeight="10" orient="auto"><path d="M 1 6 L 6 1 L 11 6 L 6 11 Z" fill="var(--lavender)" stroke="var(--lavender)" stroke-width="1.3"/></marker>
+      </defs>
+      <rect width="2400" height="1600" fill="url(#grid)"/>
+      <g id="edges"></g>
+      <g id="nodes"></g>
+    </svg>
+  </main>
+  <aside id="inspector" aria-label="Properties inspector"></aside>
+</div>
+<div id="status" role="status"></div>
+<script>
+(() => {
+  const svg = document.querySelector('#diagram');
+  const edges = document.querySelector('#edges');
+  const nodes = document.querySelector('#nodes');
+  const inspector = document.querySelector('#inspector');
+  const status = document.querySelector('#status');
+  const titleInput = document.querySelector('#title');
+  const filePath = document.querySelector('#file-path');
+  const scroll = document.querySelector('#canvas-scroll');
+  const themeToggle = document.querySelector('#theme-toggle');
+  const endpoint = location.pathname.replace(/\/$/, '');
+  const state = { model: null, path: '', selected: null, relationMode: null, pendingSource: null, drag: null };
+  const width = 250;
+  function applyTheme(theme) {
+    const isLatte = theme === 'latte';
+    document.documentElement.dataset.theme = isLatte ? 'latte' : 'frappe';
+    themeToggle.querySelector('.button-icon').textContent = isLatte ? '☾' : '☼';
+    themeToggle.querySelector('.theme-label').textContent = isLatte ? 'Frappé' : 'Latte';
+    themeToggle.title = isLatte ? 'Переключить на тёмную тему Catppuccin Frappé' : 'Переключить на светлую тему Catppuccin Latte';
+    themeToggle.setAttribute('aria-label', themeToggle.title);
+    themeToggle.setAttribute('aria-pressed', String(isLatte));
+  }
+  let initialTheme = 'frappe';
+  try { initialTheme = localStorage.getItem('uml-theme') === 'latte' ? 'latte' : 'frappe'; } catch {}
+  applyTheme(initialTheme);
+  themeToggle.addEventListener('click', () => {
+    const nextTheme = document.documentElement.dataset.theme === 'latte' ? 'frappe' : 'latte';
+    applyTheme(nextTheme);
+    try { localStorage.setItem('uml-theme', nextTheme); } catch {}
+  });
+
+  function esc(value) { return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;'); }
+  function statusMessage(message, error = false) {
+    status.textContent = message;
+    status.className = `visible${error ? ' error' : ''}`;
+    window.clearTimeout(statusMessage.timer);
+    statusMessage.timer = window.setTimeout(() => { status.className = ''; }, 3500);
+  }
+  function elementByName(name) { return state.model.elements.find(item => item.name === name); }
+  function commentById(id) { return (state.model.comments || []).find(comment => comment.id === id); }
+  function commentLayoutKey(id) { return `comment:${id}`; }
+  function nodeHeight(element) { return 57 + (element.kind === 'enumeration' ? element.literals.length : element.attributes.length + element.operations.length) * 20 + 16; }
+  function defaultPosition(index) { return { x: 70 + (index % 5) * 350, y: 70 + Math.floor(index / 5) * 260 }; }
+  function defaultCommentPosition(index) { return { x: 1050 + (index % 3) * 300, y: 90 + Math.floor(index / 3) * 220 }; }
+  function ensureLayout() {
+    state.model.layout ||= {};
+    state.model.comments ||= [];
+    state.model.elements.forEach((element, index) => {
+      if (!state.model.layout[element.name]) state.model.layout[element.name] = defaultPosition(index);
+    });
+    // Comment keys stay separate from classifier names in the persisted layout map.
+    state.model.comments.forEach((comment, index) => {
+      const key = commentLayoutKey(comment.id);
+      if (!state.model.layout[key]) state.model.layout[key] = defaultCommentPosition(index);
+    });
+    for (const name of Object.keys(state.model.layout)) if (!elementByName(name) && !(name.startsWith('comment:') && commentById(name.slice('comment:'.length)))) delete state.model.layout[name];
+  }
+  function position(name) { ensureLayout(); return state.model.layout[name]; }
+  function visibilitySymbol(visibility) { return { public: '+', protected: '#', private: '-', package: '~' }[visibility] || '+'; }
+  function memberLines(element) {
+    if (element.kind === 'enumeration') return element.literals.map(item => esc(item));
+    return [
+      ...element.attributes.map(item => `${visibilitySymbol(item.visibility)} ${esc(item.name)}: ${esc(item.type)}${item.multiplicity ? ` [${esc(item.multiplicity)}]` : ''}`),
+      ...element.operations.map(item => `${visibilitySymbol(item.visibility)} ${esc(item.name)}(${item.parameters.map(parameter => `${esc(parameter.name)}: ${esc(parameter.type)}`).join(', ')}): ${esc(item.returnType || 'void')}`),
+    ];
+  }
+  function nodeMarkup(element) {
+    const p = position(element.name), height = nodeHeight(element), stereotype = element.kind === 'class' ? '' : `&lt;&lt;${element.kind}&gt;&gt;`;
+    const selected = state.selected?.type === 'element' && state.selected.name === element.name ? ' selected' : '';
+    const lines = memberLines(element);
+    return `<g class="node ${element.kind}${selected}" data-name="${esc(element.name)}" transform="translate(${p.x} ${p.y})"><rect width="${width}" height="${height}" rx="2"/><rect class="header" width="${width}" height="${stereotype ? 42 : 28}" rx="2"/><text class="stereotype" x="${width / 2}" y="15" text-anchor="middle">${stereotype}</text><text class="name" x="${width / 2}" y="${stereotype ? 34 : 19}" text-anchor="middle" font-weight="700">${esc(element.name)}</text><path d="M 0 ${stereotype ? 42 : 28} H ${width}" stroke="var(--crust)"/>${lines.map((line, index) => `<text class="member" x="10" y="${stereotype ? 60 + index * 20 : 46 + index * 20}">${line}</text>`).join('')}</g>`;
+  }
+  function commentLines(body) { return body.split(/\r?\n/).flatMap(line => line.match(/.{1,30}(?:\s|$)|.{1,30}/g) ?? ['']); }
+  function commentHeight(comment) { return 48 + commentLines(comment.body).length * 18; }
+  function commentMarkup(comment) {
+    const p = position(commentLayoutKey(comment.id)), height = commentHeight(comment), selected = state.selected?.type === 'comment' && state.selected.id === comment.id ? ' selected' : '';
+    return `<g class="comment${selected}" data-comment-id="${esc(comment.id)}" transform="translate(${p.x} ${p.y})"><path class="paper" d="M 0 0 H 220 L 250 30 V ${height} H 0 Z"/><path class="fold" d="M 220 0 V 30 H 250"/><text x="13" y="28" font-weight="700">Комментарий</text>${commentLines(comment.body).map((line, index) => `<text x="13" y="${52 + index * 18}">${esc(line)}</text>`).join('')}</g>`;
+  }
+  function midpoint(source, target) {
+    const a = position(source), b = position(target), sourceElement = elementByName(source), targetElement = elementByName(target);
+    return { x1: a.x + width / 2, y1: a.y + nodeHeight(sourceElement) / 2, x2: b.x + width / 2, y2: b.y + nodeHeight(targetElement) / 2 };
+  }
+  function annotationMarkup(comment) {
+    const source = position(commentLayoutKey(comment.id)), sourceX = source.x + 125, sourceY = source.y + commentHeight(comment) / 2;
+    return (comment.annotatedElements || []).map(name => {
+      const target = position(name), element = elementByName(name);
+      return `<line class="annotation-link" x1="${sourceX}" y1="${sourceY}" x2="${target.x + width / 2}" y2="${target.y + nodeHeight(element) / 2}"/>`;
+    }).join('');
+  }
+  function relationshipMarkers(kind) {
+    if (kind === 'generalization') return 'marker-end="url(#closed-triangle)"';
+    if (kind === 'realization') return 'marker-end="url(#open-triangle)"';
+    if (kind === 'dependency') return 'marker-end="url(#open-arrow)"';
+    if (kind === 'aggregation') return 'marker-start="url(#open-diamond)"';
+    if (kind === 'composition') return 'marker-start="url(#filled-diamond)"';
+    return '';
+  }
+  function relationshipMarkup(relationship, index) {
+    const line = midpoint(relationship.source, relationship.target), selected = state.selected?.type === 'relationship' && state.selected.index === index;
+    const dashed = relationship.kind === 'realization' || relationship.kind === 'dependency';
+    const label = relationship.name || '';
+    return `<g data-index="${index}"><line class="edge-hit" x1="${line.x1}" y1="${line.y1}" x2="${line.x2}" y2="${line.y2}"/><line class="edge${dashed ? ' dashed' : ''}${selected ? ' selected' : ''}" x1="${line.x1}" y1="${line.y1}" x2="${line.x2}" y2="${line.y2}" ${relationshipMarkers(relationship.kind)}/>${label ? `<text class="edge-label" x="${(line.x1 + line.x2) / 2}" y="${(line.y1 + line.y2) / 2 - 7}" text-anchor="middle">${esc(label)}</text>` : ''}${relationship.sourceMultiplicity ? `<text class="edge-label" x="${line.x1 + 10}" y="${line.y1 - 8}">${esc(relationship.sourceMultiplicity)}</text>` : ''}${relationship.targetMultiplicity ? `<text class="edge-label" x="${line.x2 + 10}" y="${line.y2 - 8}">${esc(relationship.targetMultiplicity)}</text>` : ''}</g>`;
+  }
+  function render() {
+    if (!state.model) return;
+    ensureLayout();
+    edges.innerHTML = [...state.model.comments.map(annotationMarkup), ...state.model.relationships.map(relationshipMarkup)].join('');
+    nodes.innerHTML = [...state.model.elements.map(nodeMarkup), ...state.model.comments.map(commentMarkup)].join('');
+    renderInspector();
+  }
+  function renderInspector() {
+    if (!state.selected) {
+      inspector.innerHTML = `<h2 class="panel-title">Свойства</h2><p class="empty">Выбери элемент, комментарий или связь. Позиции попадут в XMI только после подтверждения.</p>`;
+      return;
+    }
+    if (state.selected.type === 'relationship') return renderRelationshipInspector(state.selected.index);
+    if (state.selected.type === 'comment') return renderCommentInspector(state.selected.id);
+    renderElementInspector(state.selected.name);
+  }
+  function options(current, values) { return values.map(value => `<option value="${esc(value)}"${value === current ? ' selected' : ''}>${esc(value)}</option>`).join(''); }
+  function labeledOptions(current, labels) { return Object.entries(labels).map(([value, label]) => `<option value="${esc(value)}"${value === current ? ' selected' : ''}>${esc(label)}</option>`).join(''); }
+  function attributeRow(attribute = {}) { return `<div class="member-row attribute"><label class="member-field">Доступ<select class="attribute-visibility" aria-label="Видимость атрибута">${options(attribute.visibility || 'private', ['public', 'protected', 'private', 'package'])}</select></label><label class="member-field">Имя<input class="attribute-name" value="${esc(attribute.name || '')}" placeholder="имя"></label><label class="member-field">Тип<input class="attribute-type" value="${esc(attribute.type || '')}" placeholder="тип"></label><label class="member-field">Кратность<input class="attribute-multiplicity" value="${esc(attribute.multiplicity || '')}" placeholder="0..*" title="Кратность"></label><button type="button" data-remove-member aria-label="Удалить атрибут">×</button></div>`; }
+  function operationRow(operation = {}) {
+    const parameters = (operation.parameters || []).map(parameter => `${parameter.name}: ${parameter.type}`).join(', ');
+    return `<div class="member-row operation"><label class="member-field">Доступ<select class="operation-visibility" aria-label="Видимость метода">${options(operation.visibility || 'public', ['public', 'protected', 'private', 'package'])}</select></label><label class="member-field">Имя<input class="operation-name" value="${esc(operation.name || '')}" placeholder="метод"></label><label class="member-field">Параметры<input class="operation-parameters" value="${esc(parameters)}" placeholder="arg: Type" title="Параметры через запятую: name: Type"></label><label class="member-field">Результат<input class="operation-return-type" value="${esc(operation.returnType || '')}" placeholder="результат"></label><button type="button" data-remove-member aria-label="Удалить метод">×</button></div>`;
+  }
+  function bindElementInspector(name) {
+    inspector.querySelector('#apply-element').onclick = () => applyElement(name);
+    inspector.querySelector('#delete-element').onclick = () => deleteElement(name);
+    inspector.querySelector('#add-attribute')?.addEventListener('click', () => appendMemberRow('attribute'));
+    inspector.querySelector('#add-operation')?.addEventListener('click', () => appendMemberRow('operation'));
+    inspector.querySelectorAll('[data-remove-member]').forEach(button => button.addEventListener('click', () => button.closest('.member-row').remove()));
+  }
+  function appendMemberRow(kind) {
+    const rows = inspector.querySelector(kind === 'attribute' ? '#attribute-rows' : '#operation-rows');
+    rows.insertAdjacentHTML('beforeend', kind === 'attribute' ? attributeRow() : operationRow());
+    const row = rows.lastElementChild;
+    row.querySelector(kind === 'attribute' ? '.attribute-name' : '.operation-name').focus();
+    row.querySelector('[data-remove-member]').addEventListener('click', () => row.remove());
+  }
+  function renderElementInspector(name) {
+    const element = elementByName(name);
+    if (!element) { state.selected = null; renderInspector(); return; }
+    const members = element.kind === 'enumeration'
+      ? `<label>Литералы — по одному на строку<textarea id="element-members" spellcheck="false">${esc(element.literals.join('\n'))}</textarea></label>`
+      : `<div class="member-section"><div class="member-heading">Атрибуты <button id="add-attribute" type="button">＋ Атрибут</button></div><p class="member-hint">Имя, тип и необязательная кратность.</p><div id="attribute-rows">${element.attributes.map(attributeRow).join('')}</div></div><div class="member-section"><div class="member-heading">Методы <button id="add-operation" type="button">＋ Метод</button></div><p class="member-hint">Параметры: <code>name: Type</code>, через запятую.</p><div id="operation-rows">${element.operations.map(operationRow).join('')}</div></div>`;
+    inspector.innerHTML = `<h2 class="panel-title">${esc(element.kind)}</h2><section><label>Имя<input id="element-name" value="${esc(element.name)}"></label><label>Видимость<select id="element-visibility">${options(element.visibility, ['public', 'protected', 'private', 'package'])}</select></label>${members}<div class="inspector-actions"><button id="apply-element" type="button">Применить</button><button id="delete-element" class="danger" type="button">Удалить</button></div></section>`;
+    bindElementInspector(name);
+  }
+
+  function renderCommentInspector(id) {
+    const comment = commentById(id);
+    if (!comment) { state.selected = null; renderInspector(); return; }
+    const annotated = new Set(comment.annotatedElements || []);
+    const targets = state.model.elements.map(element => `<label class="comment-target"><input type="checkbox" data-comment-target value="${esc(element.name)}"${annotated.has(element.name) ? ' checked' : ''}><span>${esc(element.name)}</span></label>`).join('');
+    inspector.innerHTML = `<h2 class="panel-title">Комментарий</h2><section><label>Текст<textarea id="comment-body" spellcheck="true">${esc(comment.body)}</textarea></label><p class="member-hint">Пунктирная линия привязывает комментарий к выбранным элементам.</p><div class="comment-targets">${targets}</div><div class="inspector-actions"><button id="apply-comment" type="button">Применить</button><button id="delete-comment" class="danger" type="button">Удалить</button></div></section>`;
+    inspector.querySelector('#apply-comment').onclick = () => applyComment(id);
+    inspector.querySelector('#delete-comment').onclick = () => deleteComment(id);
+  }
+
+  function applyComment(id) {
+    const comment = commentById(id), body = inspector.querySelector('#comment-body').value.trim();
+    if (!body) return statusMessage('У комментария должен быть текст.', true);
+    comment.body = body;
+    const annotatedElements = [...inspector.querySelectorAll('[data-comment-target]:checked')].map(target => target.value);
+    comment.annotatedElements = annotatedElements.length ? annotatedElements : undefined;
+    render();
+    statusMessage('Комментарий применён.');
+  }
+
+  function deleteComment(id) {
+    state.model.comments = state.model.comments.filter(comment => comment.id !== id);
+    delete state.model.layout[commentLayoutKey(id)];
+    state.selected = null;
+    render();
+  }
+  const relationshipLabels = { association: 'Ассоциация', aggregation: 'Агрегация', composition: 'Композиция', generalization: 'Наследование', realization: 'Реализация', dependency: 'Зависимость' };
+  function renderRelationshipInspector(index) {
+    const relationship = state.model.relationships[index];
+    if (!relationship) { state.selected = null; renderInspector(); return; }
+    const elementNames = state.model.elements.map(item => item.name);
+    inspector.innerHTML = `<h2 class="panel-title">Связь</h2><section><label>Тип<select id="relationship-kind">${labeledOptions(relationship.kind, relationshipLabels)}</select></label><label>Исходный элемент<select id="relationship-source">${options(relationship.source, elementNames)}</select></label><label>Целевой элемент<select id="relationship-target">${options(relationship.target, elementNames)}</select></label><div class="inline"><label>Кратность исходного<input id="relationship-source-multiplicity" value="${esc(relationship.sourceMultiplicity || '')}" placeholder="0..*"></label><label>Кратность целевого<input id="relationship-target-multiplicity" value="${esc(relationship.targetMultiplicity || '')}" placeholder="1"></label></div><label>Подпись<input id="relationship-name" value="${esc(relationship.name || '')}"></label><div class="inspector-actions"><button id="apply-relationship" type="button">Применить</button><button id="delete-relationship" class="danger" type="button">Удалить</button></div></section>`;
+    inspector.querySelector('#apply-relationship').onclick = () => applyRelationship(index);
+    inspector.querySelector('#delete-relationship').onclick = () => { state.model.relationships.splice(index, 1); state.selected = null; render(); };
+  }
+  function collectAttributes() {
+    return [...inspector.querySelectorAll('#attribute-rows .member-row')].map(row => {
+      const name = row.querySelector('.attribute-name').value.trim(), type = row.querySelector('.attribute-type').value.trim(), multiplicity = row.querySelector('.attribute-multiplicity').value.trim();
+      if (!name || !type) throw new Error('У каждого атрибута нужны имя и тип.');
+      return { name, type, visibility: row.querySelector('.attribute-visibility').value, ...(multiplicity ? { multiplicity } : {}) };
+    });
+  }
+  function collectParameters(value) {
+    if (!value.trim()) return [];
+    return value.split(',').map(part => {
+      const [name, ...type] = part.trim().split(':');
+      if (!name?.trim() || !type.join(':').trim()) throw new Error(`Некорректный параметр: ${part}`);
+      return { name: name.trim(), type: type.join(':').trim() };
+    });
+  }
+  function collectOperations() {
+    return [...inspector.querySelectorAll('#operation-rows .member-row')].map(row => {
+      const name = row.querySelector('.operation-name').value.trim(), returnType = row.querySelector('.operation-return-type').value.trim();
+      if (!name) throw new Error('У каждого метода нужно имя.');
+      return { name, visibility: row.querySelector('.operation-visibility').value, parameters: collectParameters(row.querySelector('.operation-parameters').value), ...(returnType ? { returnType } : {}) };
+    });
+  }
+  function applyElement(oldName) {
+    const element = elementByName(oldName);
+    const name = inspector.querySelector('#element-name').value.trim();
+    const visibility = inspector.querySelector('#element-visibility').value;
+    if (!name) return statusMessage('У элемента должно быть имя.', true);
+    if (name !== oldName && elementByName(name)) return statusMessage(`Элемент ${name} уже существует.`, true);
+    try {
+      if (element.kind === 'enumeration') element.literals = inspector.querySelector('#element-members').value.split('\n').map(item => item.trim()).filter(Boolean);
+      else Object.assign(element, { attributes: collectAttributes(), operations: collectOperations() });
+      element.name = name;
+      element.visibility = visibility;
+      if (name !== oldName) {
+        state.model.relationships.forEach(relationship => { if (relationship.source === oldName) relationship.source = name; if (relationship.target === oldName) relationship.target = name; });
+        state.model.layout[name] = state.model.layout[oldName] || defaultPosition(state.model.elements.length - 1);
+        delete state.model.layout[oldName];
+      }
+      state.selected = { type: 'element', name };
+      render();
+      statusMessage('Свойства применены.');
+    } catch (error) { statusMessage(error.message, true); }
+  }
+  function applyRelationship(index) {
+    const updated = {
+      kind: inspector.querySelector('#relationship-kind').value,
+      source: inspector.querySelector('#relationship-source').value,
+      target: inspector.querySelector('#relationship-target').value,
+      name: inspector.querySelector('#relationship-name').value.trim() || undefined,
+      sourceMultiplicity: inspector.querySelector('#relationship-source-multiplicity').value.trim() || undefined,
+      targetMultiplicity: inspector.querySelector('#relationship-target-multiplicity').value.trim() || undefined,
+    };
+    if (!relationshipAllowed(updated)) return;
+    state.model.relationships[index] = updated;
+    render();
+    statusMessage('Связь обновлена.');
+  }
+  function deleteElement(name) {
+    state.model.elements = state.model.elements.filter(element => element.name !== name);
+    state.model.relationships = state.model.relationships.filter(relationship => relationship.source !== name && relationship.target !== name);
+    state.model.comments.forEach(comment => {
+      const annotatedElements = comment.annotatedElements?.filter(element => element !== name);
+      comment.annotatedElements = annotatedElements?.length ? annotatedElements : undefined;
+    });
+    delete state.model.layout[name];
+    state.selected = null;
+    render();
+  }
+  function relationshipAllowed(relationship) {
+    const source = elementByName(relationship.source), target = elementByName(relationship.target);
+    if (relationship.source === relationship.target) return statusMessage('У связи должны быть разные исходный и целевой элементы.', true), false;
+    if (relationship.kind === 'generalization' && source.kind !== target.kind) return statusMessage('Наследование требует одинакового вида классификаторов.', true), false;
+    if (relationship.kind === 'realization' && (source.kind !== 'class' || target.kind !== 'interface')) return statusMessage('Реализация направляется от класса к интерфейсу.', true), false;
+    return true;
+  }
+  function addElement(kind) {
+    const prefix = { class: 'Class', interface: 'Interface', enumeration: 'Enum' }[kind];
+    let suffix = 1;
+    while (elementByName(`${prefix}${suffix}`)) suffix++;
+    const name = `${prefix}${suffix}`;
+    const element = kind === 'enumeration' ? { kind, name, visibility: 'public', literals: ['value'] } : { kind, name, visibility: 'public', attributes: [], operations: [] };
+    state.model.elements.push(element);
+    state.model.layout[name] = defaultPosition(state.model.elements.length - 1);
+    state.selected = { type: 'element', name };
+    state.relationMode = null;
+    updateToolState();
+    render();
+  }
+
+  function addComment() {
+    let suffix = 1;
+    while (commentById(`comment-${suffix}`)) suffix++;
+    const id = `comment-${suffix}`;
+    state.model.comments.push({ id, body: 'Новый комментарий' });
+    state.model.layout[commentLayoutKey(id)] = defaultCommentPosition(state.model.comments.length - 1);
+    state.selected = { type: 'comment', id };
+    state.relationMode = null;
+    updateToolState();
+    render();
+  }
+  function updateToolState() {
+    document.querySelectorAll('.relation-tool').forEach(button => button.classList.toggle('active', button.dataset.kind === state.relationMode));
+    const guide = document.querySelector('#relationship-guide');
+    if (!state.relationMode) guide.textContent = '1. Выбери тип связи. 2. Кликни исходный элемент. 3. Кликни целевой элемент.';
+    else if (state.pendingSource) guide.textContent = `${relationshipLabels[state.relationMode]}: исходный элемент ${state.pendingSource} выбран. Кликни целевой элемент.`;
+    else guide.textContent = `${relationshipLabels[state.relationMode]}: кликни исходный элемент.`;
+  }
+  function selectRelationship(kind) {
+    state.relationMode = state.relationMode === kind ? null : kind;
+    state.pendingSource = null;
+    updateToolState();
+    statusMessage(state.relationMode ? `${relationshipLabels[kind]}: выбери исходный, затем целевой элемент.` : 'Создание связи отменено.');
+  }
+  function beginDrag(event, layoutKey) {
+    const p = position(layoutKey);
+    state.drag = { layoutKey, pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY, x: p.x, y: p.y };
+    svg.setPointerCapture(event.pointerId);
+    render();
+  }
+  function handleNodePointerDown(event, name) {
+    if (event.button !== 0) return;
+    if (state.relationMode) {
+      if (!state.pendingSource) {
+        state.pendingSource = name;
+        updateToolState();
+        statusMessage(`Исходный элемент ${name} выбран. Теперь кликни целевой.`);
+      } else {
+        const relationship = { kind: state.relationMode, source: state.pendingSource, target: name };
+        if (relationshipAllowed(relationship)) {
+          state.model.relationships.push(relationship);
+          state.selected = { type: 'relationship', index: state.model.relationships.length - 1 };
+          state.pendingSource = null;
+          state.relationMode = null;
+          updateToolState();
+          render();
+          statusMessage('Связь создана. Её параметры можно поменять справа.');
+        }
+      }
+      return;
+    }
+    state.selected = { type: 'element', name };
+    beginDrag(event, name);
+  }
+  function handleCommentPointerDown(event, id) {
+    if (event.button !== 0) return;
+    if (state.relationMode) return statusMessage('Комментарий нельзя использовать как конец связи.', true);
+    state.selected = { type: 'comment', id };
+    beginDrag(event, commentLayoutKey(id));
+  }
+  svg.addEventListener('pointerdown', event => {
+    const edge = event.target.closest('.edge-hit');
+    if (edge) { state.selected = { type: 'relationship', index: Number(edge.parentElement.dataset.index) }; state.relationMode = null; state.pendingSource = null; updateToolState(); render(); return; }
+    const comment = event.target.closest('.comment');
+    if (comment) return handleCommentPointerDown(event, comment.dataset.commentId);
+    const node = event.target.closest('.node');
+    if (node) return handleNodePointerDown(event, node.dataset.name);
+    if (event.target === svg || event.target.tagName === 'rect') { state.selected = null; state.pendingSource = null; updateToolState(); render(); }
+  });
+  svg.addEventListener('pointermove', event => {
+    const drag = state.drag;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    state.model.layout[drag.layoutKey] = { x: Math.max(20, drag.x + event.clientX - drag.clientX), y: Math.max(20, drag.y + event.clientY - drag.clientY) };
+    edges.innerHTML = [...state.model.comments.map(annotationMarkup), ...state.model.relationships.map(relationshipMarkup)].join('');
+    nodes.innerHTML = [...state.model.elements.map(nodeMarkup), ...state.model.comments.map(commentMarkup)].join('');
+  });
+  svg.addEventListener('pointerup', event => {
+    if (state.drag?.pointerId !== event.pointerId) return;
+    state.drag = null;
+    svg.releasePointerCapture(event.pointerId);
+    render();
+    statusMessage('Положение изменено. Подтверди, чтобы записать XMI.');
+  });
+  document.querySelectorAll('.element-tool').forEach(button => button.addEventListener('click', () => addElement(button.dataset.kind)));
+  document.querySelector('#add-comment').addEventListener('click', addComment);
+  document.querySelectorAll('.relation-tool').forEach(button => button.addEventListener('click', () => selectRelationship(button.dataset.kind)));
+  titleInput.addEventListener('change', () => { const title = titleInput.value.trim(); if (title) state.model.title = title; else { titleInput.value = state.model.title; statusMessage('У диаграммы должно быть название.', true); } });
+  document.querySelector('#fit').addEventListener('click', () => {
+    if (!state.selected) return statusMessage('Выбери элемент или комментарий.', true);
+    const layoutKey = state.selected.type === 'element' ? state.selected.name : state.selected.type === 'comment' ? commentLayoutKey(state.selected.id) : undefined;
+    if (!layoutKey) return statusMessage('Выбери элемент или комментарий.', true);
+    const p = position(layoutKey); scroll.scrollTo({ left: Math.max(0, p.x - 100), top: Math.max(0, p.y - 100), behavior: 'smooth' });
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Delete' || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || !state.selected) return;
+    event.preventDefault();
+    if (state.selected.type === 'element') deleteElement(state.selected.name);
+    else if (state.selected.type === 'comment') deleteComment(state.selected.id);
+    else { state.model.relationships.splice(state.selected.index, 1); state.selected = null; render(); }
+  });
+  document.querySelector('#confirm').addEventListener('click', async () => {
+    if (state.model.elements.length === 0) return statusMessage('The diagram needs at least one classifier.', true);
+    try {
+      const response = await fetch(`${endpoint}/confirm`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: state.model }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not confirm model');
+      document.querySelector('#confirm').disabled = true;
+      statusMessage(`XMI written to ${result.path}. The agent was notified.`);
+    } catch (error) { statusMessage(error.message, true); }
+  });
+  async function load() {
+    try {
+      const response = await fetch(`${endpoint}/model`);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not load model');
+      state.model = result.model;
+      state.path = result.path;
+      titleInput.value = state.model.title;
+      filePath.textContent = state.path;
+      filePath.title = state.path;
+      ensureLayout();
+      render();
+    } catch (error) { inspector.innerHTML = `<p class="empty">${esc(error.message)}</p>`; statusMessage(error.message, true); }
+  }
+  load();
+})();
+</script>
+</body>
+</html>
