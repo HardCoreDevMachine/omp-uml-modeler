@@ -1,6 +1,11 @@
 import { mkdir, rename, unlink } from "node:fs/promises";
 import { dirname, relative, resolve, sep } from "node:path";
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
+import { canonicalizeBehaviorModel, isUmlBehaviorModel, parseBehaviorModelJson, parseOwnBehaviorXmi, serializeBehaviorModel } from "./uml-behavior";
+import type { UmlBehaviorModel } from "./uml-behavior";
+export { canonicalizeBehaviorModel, parseBehaviorModelJson, parseOwnBehaviorXmi, serializeBehaviorModel, validateBehaviorModel } from "./uml-behavior";
+export type { UmlSequenceMessage, UmlSequenceMessageKind, UmlSequenceModel, UmlSequenceParticipant, UmlUseCaseElement, UmlUseCaseModel, UmlUseCaseRelationship, UmlUseCaseRelationshipKind } from "./uml-behavior";
+
 
 export type UmlVisibility = "public" | "protected" | "private" | "package";
 export type UmlElementKind = "class" | "interface" | "enumeration";
@@ -16,9 +21,15 @@ export type UmlComment = { id: string; body: string; annotatedElements?: string[
 export type UmlNodePosition = { x: number; y: number };
 export type UmlLayout = Record<string, UmlNodePosition>;
 export type UmlModel = { title: string; elements: UmlElement[]; relationships: UmlRelationship[]; comments?: UmlComment[]; layout?: UmlLayout };
+export type ErdField = { name: string; type: string; comment?: string; isPrimaryKey?: boolean; isForeignKey?: boolean; nullable?: boolean };
+export type ErdEntity = { name: string; fields: ErdField[] };
+export type ErdRelationshipKind = "one-to-one" | "one-to-many" | "many-to-one" | "many-to-many";
+export type ErdRelationship = { kind: ErdRelationshipKind; source: string; target: string; name?: string };
+export type ErdModel = { diagramType: "erd"; title: string; entities: ErdEntity[]; relationships: ErdRelationship[]; comments?: UmlComment[]; layout?: UmlLayout };
 
 type XmlElement = { id: string; element: UmlElement; body: string };
-type EditorSession = { token: string; filePath: string; model: UmlModel; confirmed: boolean; pi: ExtensionAPI };
+type AnyUmlModel = UmlModel | UmlBehaviorModel | ErdModel;
+type EditorSession = { token: string; filePath: string; model: AnyUmlModel; editor: "class" | "behavior" | "erd"; confirmed: boolean; pi: ExtensionAPI };
 type LocalHttpServer = Bun.Server;
 
 const UML_NAMESPACE = "http://www.omg.org/spec/UML/20161101";
@@ -42,6 +53,8 @@ const RELATIONSHIP_ORDER: Record<UmlRelationshipKind, number> = {
 	composition: 4,
 	dependency: 5,
 };
+
+const ERD_RELATIONSHIP_ORDER: Record<ErdRelationshipKind, number> = { "one-to-one": 0, "one-to-many": 1, "many-to-one": 2, "many-to-many": 3 };
 
 export function validateUmlModel(model: UmlModel): void {
 	if (typeof model.title !== "string" || model.title.trim() === "") throw new Error("model title must be a non-empty string");
@@ -124,6 +137,157 @@ export function parseOwnUmlXmi(source: string): UmlModel {
 	return canonicalizeUmlModel({ title, elements, relationships, ...(comments.length ? { comments } : {}), ...(layout ? { layout } : {}) });
 }
 
+export function validateErdModel(model: ErdModel): void {
+	if (model === null || typeof model !== "object" || Array.isArray(model)) throw new Error("ERD model must be an object");
+	if (model.diagramType !== "erd") throw new Error("ERD model diagramType must be erd");
+	if (typeof model.title !== "string" || model.title.trim() === "") throw new Error("ERD model title must be a non-empty string");
+	if (!Array.isArray(model.entities) || model.entities.length === 0) throw new Error("ERD model must contain at least one entity");
+	if (!Array.isArray(model.relationships)) throw new Error("ERD relationships must be an array");
+	const entities = new Map<string, ErdEntity>();
+	for (const entity of model.entities) {
+		if (entity === null || typeof entity !== "object" || Array.isArray(entity) || typeof entity.name !== "string" || entity.name.trim() === "") throw new Error("ERD entity name must be a non-empty string");
+		const name = entity.name.trim();
+		if (entities.has(name)) throw new Error(`duplicate ERD entity "${name}"`);
+		if (!Array.isArray(entity.fields)) throw new Error(`ERD entity "${name}" fields must be an array`);
+		assertUnique(entity.fields.map(field => field !== null && typeof field === "object" && !Array.isArray(field) ? field.name : undefined), `field in ERD entity "${name}"`);
+		for (const field of entity.fields) {
+			if (field === null || typeof field !== "object" || Array.isArray(field) || typeof field.name !== "string" || field.name.trim() === "" || typeof field.type !== "string" || field.type.trim() === "") throw new Error(`field in ERD entity "${name}" needs name and type`);
+			if (field.comment !== undefined && typeof field.comment !== "string") throw new Error(`field "${field.name}" comment must be a string`);
+			if (field.isPrimaryKey !== undefined && typeof field.isPrimaryKey !== "boolean") throw new Error(`field "${field.name}" primary key flag must be boolean`);
+			if (field.isForeignKey !== undefined && typeof field.isForeignKey !== "boolean") throw new Error(`field "${field.name}" foreign key flag must be boolean`);
+			if (field.nullable !== undefined && typeof field.nullable !== "boolean") throw new Error(`field "${field.name}" nullable flag must be boolean`);
+		}
+		entities.set(name, entity);
+	}
+	const relationships = new Set<string>();
+	for (const relationship of model.relationships) {
+		if (relationship === null || typeof relationship !== "object" || Array.isArray(relationship)) throw new Error("ERD relationship must be an object");
+		if (!Object.hasOwn(ERD_RELATIONSHIP_ORDER, relationship.kind)) throw new Error(`unsupported ERD relationship kind "${String(relationship.kind)}"`);
+		if (typeof relationship.source !== "string" || typeof relationship.target !== "string") throw new Error("ERD relationship endpoints must be strings");
+		if (!entities.has(relationship.source.trim())) throw new Error(`${relationship.kind} relationship references unknown entity "${relationship.source}"`);
+		if (!entities.has(relationship.target.trim())) throw new Error(`${relationship.kind} relationship references unknown entity "${relationship.target}"`);
+		if (relationship.source.trim() === relationship.target.trim()) throw new Error("ERD relationship endpoints must be different");
+		if (relationship.name !== undefined && typeof relationship.name !== "string") throw new Error("ERD relationship name must be a string");
+		const key = erdAssociationKey(relationship.source, relationship.target, relationship.name);
+		if (relationships.has(key)) throw new Error("duplicate ERD relationship between the same entities");
+		relationships.add(key);
+	}
+	const comments = validateComments(model.comments, entities);
+	if (model.layout !== undefined) validateErdLayout(model.layout, entities, comments);
+}
+
+export function canonicalizeErdModel(model: ErdModel): ErdModel {
+	validateErdModel(model);
+	const comments = model.comments?.map(canonicalizeComment).sort((left, right) => compare(left.id, right.id));
+	const canonical = {
+		diagramType: "erd" as const,
+		title: model.title.trim(),
+		entities: model.entities.map(entity => ({ name: entity.name.trim(), fields: entity.fields.map(field => ({ name: field.name.trim(), type: field.type.trim(), ...(field.comment?.trim() ? { comment: field.comment.trim() } : {}), ...(field.isPrimaryKey ? { isPrimaryKey: true } : {}), ...(field.isForeignKey ? { isForeignKey: true } : {}), ...(field.nullable ? { nullable: true } : {}) })).sort((left, right) => compare(left.name, right.name)) })).sort((left, right) => compare(left.name, right.name)),
+		relationships: model.relationships.map(relationship => ({ kind: relationship.kind, source: relationship.source.trim(), target: relationship.target.trim(), ...(relationship.name?.trim() ? { name: relationship.name.trim() } : {}) })).sort((left, right) => ERD_RELATIONSHIP_ORDER[left.kind] - ERD_RELATIONSHIP_ORDER[right.kind] || compare(erdRelationshipKey(left), erdRelationshipKey(right))),
+		...(comments?.length ? { comments } : {}),
+	};
+	return model.layout ? { ...canonical, layout: canonicalizeErdLayout(model.layout) } : canonical;
+}
+
+export function serializeErdModel(model: ErdModel): string {
+	const canonical = canonicalizeErdModel(model);
+	const staticModel: UmlModel = {
+		title: canonical.title,
+		elements: canonical.entities.map(entity => ({ kind: "class", name: entity.name, visibility: "public", attributes: entity.fields.map(field => ({ name: field.name, type: field.type, visibility: "public", multiplicity: field.nullable ? "0..1" : "1" })), operations: [] })),
+		relationships: canonical.relationships.map(relationship => ({ kind: "association", source: relationship.source, target: relationship.target, name: relationship.name, sourceMultiplicity: erdMultiplicity(relationship.kind, "source"), targetMultiplicity: erdMultiplicity(relationship.kind, "target") })),
+		...(canonical.comments?.length ? { comments: canonical.comments } : {}),
+		...(canonical.layout ? { layout: canonical.layout } : {}),
+	};
+	const metadata = [
+		"  <xmi:Extension extender=\"omp-uml-modeler\">",
+		"    <erd>",
+		...canonical.entities.flatMap(entity => entity.fields.map(field => `      <field entity=\"${xml(entity.name)}\" name=\"${xml(field.name)}\"${field.isPrimaryKey ? ' primaryKey="true"' : ""}${field.isForeignKey ? ' foreignKey="true"' : ""}${field.comment !== undefined ? ` comment="${xml(field.comment)}"` : ""}/>`)),
+		...canonical.relationships.map(relationship => `      <relationship kind=\"${relationship.kind}\" source=\"${xml(relationship.source)}\" target=\"${xml(relationship.target)}\"${relationship.name ? ` name=\"${xml(relationship.name)}\"` : ""}/>`),
+		"    </erd>",
+		"  </xmi:Extension>",
+	].join("\n");
+	return serializeUmlModel(staticModel).replace("</xmi:XMI>", `${metadata}\n</xmi:XMI>`);
+}
+
+export function parseOwnErdXmi(source: string): ErdModel {
+	const metadata = /<erd>([\s\S]*?)<\/erd>/.exec(source);
+	if (!metadata) throw new Error("XMI does not contain ERD metadata");
+	const staticModel = parseOwnUmlXmi(source);
+	const fieldFlags = new Map<string, { isPrimaryKey?: boolean; isForeignKey?: boolean; comment?: string }>();
+	for (const match of metadata[1].matchAll(/<field\b([^>]*)\/>/g)) {
+		const attributes = match[1], entity = requiredAttr(attributes, "entity").trim(), name = requiredAttr(attributes, "name").trim(), key = `${entity}\u0000${name}`;
+		if (fieldFlags.has(key)) throw new Error(`duplicate ERD field metadata for "${entity}.${name}"`);
+		const primaryKey = readAttr(attributes, "primaryKey"), foreignKey = readAttr(attributes, "foreignKey"), comment = readAttr(attributes, "comment");
+		if (primaryKey !== undefined && primaryKey !== "true" && primaryKey !== "false") throw new Error(`ERD field metadata primaryKey flag for "${entity}.${name}" must be boolean`);
+		if (foreignKey !== undefined && foreignKey !== "true" && foreignKey !== "false") throw new Error(`ERD field metadata foreignKey flag for "${entity}.${name}" must be boolean`);
+		fieldFlags.set(key, { ...(primaryKey === "true" ? { isPrimaryKey: true } : {}), ...(foreignKey === "true" ? { isForeignKey: true } : {}), ...(comment?.trim() ? { comment } : {}) });
+	}
+	const relationshipKinds = new Map<string, ErdRelationshipKind>();
+	for (const match of metadata[1].matchAll(/<relationship\b([^>]*)\/>/g)) {
+		const attributes = match[1], kind = requiredAttr(attributes, "kind") as ErdRelationshipKind, source = requiredAttr(attributes, "source").trim(), target = requiredAttr(attributes, "target").trim(), name = readAttr(attributes, "name")?.trim() || undefined;
+		if (!Object.hasOwn(ERD_RELATIONSHIP_ORDER, kind)) throw new Error(`unsupported ERD relationship kind "${kind}"`);
+		const key = erdAssociationKey(source, target, name);
+		if (relationshipKinds.has(key)) throw new Error(`duplicate ERD relationship metadata for "${source}" and "${target}"`);
+		relationshipKinds.set(key, kind);
+	}
+	const entities: ErdEntity[] = staticModel.elements.map(element => {
+		if (element.kind !== "class" || element.operations.length !== 0) throw new Error("ERD XMI may contain only entities and fields");
+		return { name: element.name, fields: element.attributes.map(attribute => {
+			const flags = fieldFlags.get(`${element.name}\u0000${attribute.name}`);
+			return { name: attribute.name, type: attribute.type, ...(flags?.comment !== undefined ? { comment: flags.comment } : {}), ...(flags?.isPrimaryKey ? { isPrimaryKey: true } : {}), ...(flags?.isForeignKey ? { isForeignKey: true } : {}), ...(attribute.multiplicity === "0..1" ? { nullable: true } : {}) };
+		}) };
+	});
+	const knownFields = new Set(entities.flatMap(entity => entity.fields.map(field => `${entity.name}\u0000${field.name}`)));
+	for (const key of fieldFlags.keys()) if (!knownFields.has(key)) throw new Error(`ERD field metadata references unknown field "${key.replace("\u0000", ".")}"`);
+	const relationships: ErdRelationship[] = staticModel.relationships.map(relationship => {
+		if (relationship.kind !== "association") throw new Error("ERD XMI may contain only entity relationships");
+		const key = erdAssociationKey(relationship.source, relationship.target, relationship.name), kind = relationshipKinds.get(key);
+		if (!kind) throw new Error(`ERD relationship metadata is missing for "${relationship.source}" and "${relationship.target}"`);
+		if (relationship.sourceMultiplicity !== erdMultiplicity(kind, "source") || relationship.targetMultiplicity !== erdMultiplicity(kind, "target")) throw new Error(`ERD association multiplicities do not match ${kind}`);
+		return { kind, source: relationship.source, target: relationship.target, ...(relationship.name ? { name: relationship.name } : {}) };
+	});
+	if (relationshipKinds.size !== relationships.length) throw new Error("ERD relationship metadata does not match UML associations");
+	return canonicalizeErdModel({ diagramType: "erd", title: staticModel.title, entities, relationships, ...(staticModel.comments?.length ? { comments: staticModel.comments } : {}), ...(staticModel.layout ? { layout: staticModel.layout } : {}) });
+}
+
+
+function parseErdModelJson(source: string): ErdModel {
+	let value: unknown;
+	try { value = JSON.parse(source); } catch { throw new Error("model must be valid JSON"); }
+	if (!isErdModel(value)) throw new Error("model JSON does not match the supported ERD model shape");
+	return canonicalizeErdModel(value);
+}
+
+function isErdModel(value: unknown): value is ErdModel {
+	if (value === null || typeof value !== "object" || Array.isArray(value) || !(("diagramType" in value) && value.diagramType === "erd") || !("title" in value) || typeof value.title !== "string" || !("entities" in value) || !Array.isArray(value.entities) || !("relationships" in value) || !Array.isArray(value.relationships) || ("comments" in value && value.comments !== undefined && (!Array.isArray(value.comments) || !value.comments.every(isUmlComment))) || ("layout" in value && value.layout !== undefined && !isUmlLayout(value.layout))) return false;
+	return value.entities.every(entity => entity !== null && typeof entity === "object" && !Array.isArray(entity) && "name" in entity && typeof entity.name === "string" && "fields" in entity && Array.isArray(entity.fields) && entity.fields.every(field => field !== null && typeof field === "object" && !Array.isArray(field) && "name" in field && typeof field.name === "string" && "type" in field && typeof field.type === "string" && (!("comment" in field) || field.comment === undefined || typeof field.comment === "string") && (!("isPrimaryKey" in field) || field.isPrimaryKey === undefined || typeof field.isPrimaryKey === "boolean") && (!("isForeignKey" in field) || field.isForeignKey === undefined || typeof field.isForeignKey === "boolean") && (!("nullable" in field) || field.nullable === undefined || typeof field.nullable === "boolean"))) && value.relationships.every(relationship => relationship !== null && typeof relationship === "object" && !Array.isArray(relationship) && "kind" in relationship && typeof relationship.kind === "string" && "source" in relationship && typeof relationship.source === "string" && "target" in relationship && typeof relationship.target === "string" && (!("name" in relationship) || relationship.name === undefined || typeof relationship.name === "string"));
+}
+
+function validateErdLayout(layout: UmlLayout, entities: ReadonlyMap<string, ErdEntity>, comments: ReadonlyMap<string, UmlComment>): void {
+	if (layout === null || typeof layout !== "object" || Array.isArray(layout)) throw new Error("ERD layout must be an object keyed by entity");
+	const keys = new Set<string>();
+	for (const [rawName, position] of Object.entries(layout)) {
+		const name = erdLayoutKey(rawName);
+		if (keys.has(name)) throw new Error(`duplicate ERD layout key "${name}"`);
+		keys.add(name);
+		const comment = name.startsWith("comment:") && comments.has(name.slice("comment:".length));
+		if (!entities.has(name) && !comment) throw new Error(`ERD layout references unknown entity "${rawName}"`);
+		if (position === null || typeof position !== "object" || Array.isArray(position) || !Number.isFinite(position.x) || !Number.isFinite(position.y) || position.x < 0 || position.y < 0) throw new Error(`ERD layout position for "${rawName}" must use non-negative finite x and y coordinates`);
+	}
+}
+
+function erdLayoutKey(name: string): string {
+	return name.startsWith("comment:") ? `comment:${name.slice("comment:".length).trim()}` : name.trim();
+}
+
+function canonicalizeErdLayout(layout: UmlLayout): UmlLayout {
+	return Object.fromEntries(Object.entries(layout).map(([name, position]) => [erdLayoutKey(name), { x: position.x, y: position.y }]).sort(([left], [right]) => compare(left, right)));
+}
+
+function erdMultiplicity(kind: ErdRelationshipKind, endpoint: "source" | "target"): string { const many = endpoint === "source" ? kind === "many-to-one" || kind === "many-to-many" : kind === "one-to-many" || kind === "many-to-many"; return many ? "0..*" : "1"; }
+function erdAssociationKey(source: string, target: string, name: string | undefined): string { return [source.trim(), target.trim(), name?.trim() ?? ""].join("\u0000"); }
+function erdRelationshipKey(relationship: ErdRelationship): string { return [relationship.kind, relationship.source.trim(), relationship.target.trim(), relationship.name?.trim() ?? ""].join("\u0000"); }
+
 function validateElement(element: UmlElement): void {
 	if (element.kind === "enumeration") {
 		if (!Array.isArray(element.literals)) throw new Error(`enumeration "${element.name}" literals must be an array`);
@@ -168,24 +332,25 @@ function validateRelationship(relationship: UmlRelationship, elements: Map<strin
 function validateLayout(layout: UmlLayout, elements: Map<string, UmlElement>, comments: Map<string, UmlComment>): void {
 	if (layout === null || typeof layout !== "object" || Array.isArray(layout)) throw new Error("layout must be an object keyed by diagram item");
 	for (const [name, position] of Object.entries(layout)) {
-		const comment = name.startsWith("comment:") && comments.has(name.slice("comment:".length));
+		const comment = name.startsWith("comment:") && comments.has(name.slice("comment:".length).trim());
 		if (!elements.has(name) && !comment) throw new Error(`layout references unknown element "${name}"`);
 		if (position === null || typeof position !== "object" || Array.isArray(position) || !Number.isFinite(position.x) || !Number.isFinite(position.y) || position.x < 0 || position.y < 0) throw new Error(`layout position for "${name}" must use non-negative finite x and y coordinates`);
 	}
 }
 
-function validateComments(comments: UmlComment[] | undefined, elements: Map<string, UmlElement>): Map<string, UmlComment> {
+function validateComments(comments: UmlComment[] | undefined, elements: ReadonlyMap<string, unknown>): Map<string, UmlComment> {
 	const result = new Map<string, UmlComment>();
 	if (comments === undefined) return result;
 	if (!Array.isArray(comments)) throw new Error("comments must be an array");
 	for (const comment of comments) {
 		if (comment === null || typeof comment !== "object" || Array.isArray(comment) || typeof comment.id !== "string" || comment.id.trim() === "" || typeof comment.body !== "string" || comment.body.trim() === "") throw new Error("comment needs a non-empty id and body");
-		if (result.has(comment.id)) throw new Error(`duplicate comment "${comment.id}"`);
+		const id = comment.id.trim();
+		if (result.has(id)) throw new Error(`duplicate comment "${id}"`);
 		if (comment.annotatedElements !== undefined && !Array.isArray(comment.annotatedElements)) throw new Error(`comment "${comment.id}" annotated elements must be an array`);
 		const annotatedElements = comment.annotatedElements ?? [];
 		assertUnique(annotatedElements, `annotated element in comment "${comment.id}"`);
 		for (const name of annotatedElements) if (!elements.has(name)) throw new Error(`comment "${comment.id}" references unknown element "${name}"`);
-		result.set(comment.id, comment);
+		result.set(id, comment);
 	}
 	return result;
 }
@@ -323,7 +488,8 @@ function parsePackagedRelationships(body: string, names: Map<string, string>): U
 function parseComments(body: string, names: Map<string, string>): UmlComment[] {
 	return [...body.matchAll(/<ownedComment\b([^>]*)>([\s\S]*?)<\/ownedComment>/g)].map((match, index) => {
 		const annotatedElements = [...match[2].matchAll(/<annotatedElement\b([^>]*)\/>/g)].map(annotation => nameForId(names, requiredAttr(annotation[1], "xmi:idref")));
-		return { id: `comment-${index + 1}`, body: requiredAttr(match[1], "body"), ...(annotatedElements.length ? { annotatedElements } : {}) };
+		const serializedId = readAttr(match[1], "xmi:id");
+		return { id: serializedId ? decodeCommentId(serializedId) ?? serializedId : `comment-${index + 1}`, body: requiredAttr(match[1], "body"), ...(annotatedElements.length ? { annotatedElements } : {}) };
 	});
 }
 
@@ -426,7 +592,31 @@ function isUmlComment(value: unknown): value is UmlComment {
 }
 
 function isUmlLayout(value: unknown): value is UmlLayout {
-	return value !== null && typeof value === "object" && !Array.isArray(value) && Object.values(value).every(position => position !== null && typeof position === "object" && !Array.isArray(position) && "x" in position && "y" in position && typeof position.x === "number" && typeof position.y === "number");
+	return value !== null && typeof value === "object" && !Array.isArray(value) && Object.values(value).every(position => position !== null && typeof position === "object" && !Array.isArray(position) && "x" in position && "y" in position && typeof position.x === "number" && typeof position.y === "number" && Number.isFinite(position.x) && Number.isFinite(position.y));
+}
+function assertUnique(values: unknown[], label: string): void {
+	const found = new Set<string>();
+	for (const value of values) {
+		if (typeof value !== "string" || value.trim() === "") throw new Error(`${label} must be a non-empty string`);
+		const normalized = value.trim();
+		if (found.has(normalized)) throw new Error(`duplicate ${label} "${normalized}"`);
+		found.add(normalized);
+	}
+}
+function xml(value: string): string { return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;").replaceAll("\r", "&#13;").replaceAll("\n", "&#10;").replaceAll("\t", "&#9;"); }
+function unxml(value: string): string { return value.replace(/&(quot|apos|lt|gt|amp|#9|#10|#13);/g, (_match, entity) => entity === "quot" ? '"' : entity === "apos" ? "'" : entity === "lt" ? "<" : entity === "gt" ? ">" : entity === "#9" ? "\t" : entity === "#10" ? "\n" : entity === "#13" ? "\r" : "&"); }
+function stableId(value: string): string { return Array.from(value, character => (character.codePointAt(0) ?? 0).toString(16).padStart(6, "0")).join("-"); }
+function decodeCommentId(value: string): string | undefined {
+	const prefix = "comment-";
+	if (!value.startsWith(prefix)) return undefined;
+	const parts = value.slice(prefix.length).split("-");
+	if (parts.length === 0 || parts.some(part => !/^[0-9a-f]{6}$/i.test(part))) return undefined;
+	try {
+		const decoded = String.fromCodePoint(...parts.map(part => Number.parseInt(part, 16)));
+		return decoded || undefined;
+	} catch {
+		return undefined;
+	}
 }
 
 function validateMultiplicity(value: string | undefined, label: string): void {
@@ -437,14 +627,6 @@ function assertVisibility(value: unknown, label: string): asserts value is UmlVi
 	if (typeof value !== "string" || !Object.hasOwn(VISIBILITIES, value)) throw new Error(`${label} must be public, protected, private, or package`);
 }
 
-function assertUnique(values: string[], label: string): void {
-	const found = new Set<string>();
-	for (const value of values) {
-		if (typeof value !== "string" || value.trim() === "") throw new Error(`${label} must be a non-empty string`);
-		if (found.has(value.trim())) throw new Error(`duplicate ${label} "${value.trim()}"`);
-		found.add(value.trim());
-	}
-}
 
 function parseVisibility(value: string): UmlVisibility { assertVisibility(value, "visibility"); return value; }
 function parseDirection(value: string | undefined): UmlParameter["direction"] { return value === "out" || value === "inout" ? value : undefined; }
@@ -455,8 +637,6 @@ function operationSignature(operation: UmlOperation): string { return `${operati
 function relationshipKey(relationship: UmlRelationship): string { return [relationship.kind, relationship.source, relationship.target, relationship.name ?? "", relationship.sourceMultiplicity ?? "", relationship.targetMultiplicity ?? ""].join("\u0000"); }
 function compare(left: string, right: string): number { return left < right ? -1 : left > right ? 1 : 0; }
 function indent(value: string, count: number): string { const prefix = " ".repeat(count); return value.split("\n").map(line => line ? prefix + line : line).join("\n"); }
-function xml(value: string): string { return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;"); }
-function unxml(value: string): string { return value.replaceAll("&quot;", '"').replaceAll("&apos;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&"); }
 function readAttr(attributes: string, name: string): string | undefined { const match = new RegExp(`(?:^|\\s)${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}="([^"]*)"`).exec(attributes); return match ? unxml(match[1]) : undefined; }
 function requiredAttr(attributes: string, name: string): string { const value = readAttr(attributes, name); if (value === undefined) throw new Error(`XMI element has no ${name} attribute`); return value; }
 function nameForId(names: Map<string, string>, id: string): string { const name = names.get(id); if (!name) throw new Error(`XMI relationship references unsupported element "${id}"`); return name; }
@@ -470,9 +650,10 @@ function parameterId(owner: string, operation: UmlOperation, name: string): stri
 function returnId(owner: string, operation: UmlOperation): string { return `return-${stableId(owner)}-${stableId(operationSignature(operation))}`; }
 function literalId(owner: string, name: string): string { return `literal-${stableId(owner)}-${stableId(name)}`; }
 function relationshipId(relationship: UmlRelationship): string { return `relationship-${stableId(relationshipKey(relationship))}`; }
-function stableId(value: string): string { return Array.from(value, character => (character.codePointAt(0) ?? 0).toString(16).padStart(6, "0")).join("-"); }
 
-let editorHtml: string | undefined;
+let classEditorHtml: string | undefined;
+let behaviorEditorHtml: string | undefined;
+let erdEditorHtml: string | undefined;
 let localServer: LocalHttpServer | undefined;
 const editorSessions = new Map<string, EditorSession>();
 
@@ -494,6 +675,90 @@ export default function umlModelerExtension(pi: ExtensionAPI): void {
 		},
 	});
 	pi.registerTool({
+		name: "uml_sequence_diagram",
+		label: "UML Sequence Diagram",
+		description: "Create or revise a UML sequence diagram. Writes deterministic UML 2.5 XMI and returns a local editor URL. Use it to describe ordered messages between actors and lifelines. Wait for user confirmation before treating the model as approved.",
+		parameters: z.object({ model: z.string().describe("JSON-encoded UmlSequenceModel with diagramType, title, participants, and messages"), path: z.string().optional().describe("Project-relative .xmi path; defaults to docs/uml/<slug>-sequence.xmi") }),
+		loadMode: "essential",
+		approval: "write",
+		async execute(_id, params, _signal, _onUpdate, ctx) {
+			const model = parseBehaviorModelJson(params.model, "sequence");
+			const filePath = resolveModelPath(ctx.cwd, params.path, `${model.title}-sequence`);
+			const token = crypto.randomUUID();
+			await persistModel(filePath, model, token);
+			return editorToolResult(await createEditorSession(pi, filePath, model, token));
+		},
+	});
+	pi.registerTool({
+		name: "open_uml_sequence_diagram",
+		label: "Open UML Sequence Diagram",
+		description: "Reopen a sequence diagram previously created by uml_sequence_diagram.",
+		parameters: z.object({ path: z.string().describe("Project-relative path of an existing .xmi sequence diagram created by this extension") }),
+		loadMode: "discoverable",
+		approval: "read",
+		async execute(_id, params, _signal, _onUpdate, ctx) {
+			const filePath = resolveExistingModelPath(ctx.cwd, params.path);
+			const model = parseOwnBehaviorXmi(await Bun.file(filePath).text(), "sequence");
+			return editorToolResult(await createEditorSession(pi, filePath, model, crypto.randomUUID()));
+		},
+	});
+	pi.registerTool({
+		name: "uml_use_case_diagram",
+		label: "UML Use-Case Diagram",
+		description: "Create or revise a UML use-case diagram. Writes deterministic UML 2.5 XMI and returns a local editor URL. Use it to describe actors, use cases, and their associations, includes, extensions, or generalizations. Wait for user confirmation before treating the model as approved.",
+		parameters: z.object({ model: z.string().describe("JSON-encoded UmlUseCaseModel with diagramType, title, elements, and relationships"), path: z.string().optional().describe("Project-relative .xmi path; defaults to docs/uml/<slug>-use-case.xmi") }),
+		loadMode: "essential",
+		approval: "write",
+		async execute(_id, params, _signal, _onUpdate, ctx) {
+			const model = parseBehaviorModelJson(params.model, "use-case");
+			const filePath = resolveModelPath(ctx.cwd, params.path, `${model.title}-use-case`);
+			const token = crypto.randomUUID();
+			await persistModel(filePath, model, token);
+			return editorToolResult(await createEditorSession(pi, filePath, model, token));
+		},
+	});
+	pi.registerTool({
+		name: "open_uml_use_case_diagram",
+		label: "Open UML Use-Case Diagram",
+		description: "Reopen a use-case diagram previously created by uml_use_case_diagram.",
+		parameters: z.object({ path: z.string().describe("Project-relative path of an existing .xmi use-case diagram created by this extension") }),
+		loadMode: "discoverable",
+		approval: "read",
+		async execute(_id, params, _signal, _onUpdate, ctx) {
+			const filePath = resolveExistingModelPath(ctx.cwd, params.path);
+			const model = parseOwnBehaviorXmi(await Bun.file(filePath).text(), "use-case");
+			return editorToolResult(await createEditorSession(pi, filePath, model, crypto.randomUUID()));
+		},
+	});
+	pi.registerTool({
+		name: "uml_erd_diagram",
+		label: "ERD Diagram",
+		description: "Create or revise an entity-relationship diagram. Supports entities, typed fields, primary and foreign keys, and one-to-one, one-to-many, many-to-one, and many-to-many relationships. Writes deterministic UML 2.5 XMI and returns a local editor URL. Wait for user confirmation before treating the model as approved.",
+		parameters: z.object({ model: z.string().describe("JSON-encoded ErdModel with diagramType erd, title, entities, and relationships"), path: z.string().optional().describe("Project-relative .xmi path; defaults to docs/uml/<slug>-erd.xmi") }),
+		loadMode: "essential",
+		approval: "write",
+		async execute(_id, params, _signal, _onUpdate, ctx) {
+			const model = parseErdModelJson(params.model);
+			const filePath = resolveModelPath(ctx.cwd, params.path, `${model.title}-erd`);
+			const token = crypto.randomUUID();
+			await persistModel(filePath, model, token);
+			return editorToolResult(await createEditorSession(pi, filePath, model, token));
+		},
+	});
+	pi.registerTool({
+		name: "open_uml_erd_diagram",
+		label: "Open ERD Diagram",
+		description: "Reopen an entity-relationship diagram previously created by uml_erd_diagram.",
+		parameters: z.object({ path: z.string().describe("Project-relative path of an existing .xmi ERD created by this extension") }),
+		loadMode: "discoverable",
+		approval: "read",
+		async execute(_id, params, _signal, _onUpdate, ctx) {
+			const filePath = resolveExistingModelPath(ctx.cwd, params.path);
+			const model = parseOwnErdXmi(await Bun.file(filePath).text());
+			return editorToolResult(await createEditorSession(pi, filePath, model, crypto.randomUUID()));
+		},
+	});
+	pi.registerTool({
 		name: "open_uml_class_diagram",
 		label: "Open UML Class Diagram",
 		description: "Reopen a UML class model previously created by uml_class_diagram. It accepts only this extension's canonical XMI files and returns a local editor URL.",
@@ -506,7 +771,7 @@ export default function umlModelerExtension(pi: ExtensionAPI): void {
 			return editorToolResult(await createEditorSession(pi, filePath, model, crypto.randomUUID()));
 		},
 	});
-	pi.registerCommand("uml", { description: "Explain how to create a UML class model", handler: async (_args, ctx) => { ctx.ui.notify("Ask me to design or revise a UML class model; I will return a local editor link.", "info"); } });
+	pi.registerCommand("uml", { description: "Explain how to create UML class, sequence, use-case, and ERD models", handler: async (_args, ctx) => { ctx.ui.notify("Ask me to create or revise a UML class, sequence, use-case, or ERD diagram; I will return a local editor link.", "info"); } });
 }
 
 function resolveModelPath(cwd: string, requested: string | undefined, title: string): string {
@@ -524,23 +789,26 @@ function resolveExistingModelPath(cwd: string, requested: string): string {
 }
 function slugify(title: string): string { return title.toLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "") || "uml-model"; }
 
-async function persistModel(filePath: string, model: UmlModel, token: string): Promise<void> {
+async function persistModel(filePath: string, model: AnyUmlModel, token: string): Promise<void> {
 	await mkdir(dirname(filePath), { recursive: true });
 	const temporaryPath = `${filePath}.${token}.tmp`;
-	await Bun.write(temporaryPath, serializeUmlModel(model));
+	await Bun.write(temporaryPath, isUmlBehaviorModel(model) ? serializeBehaviorModel(model) : isErdModel(model) ? serializeErdModel(model) : serializeUmlModel(model));
 	try { await rename(temporaryPath, filePath); } catch (error) { await unlink(temporaryPath).catch(() => undefined); throw error; }
 }
 
 async function ensureEditorServer(): Promise<void> {
 	if (localServer) return;
-	editorHtml ??= await Bun.file(`${import.meta.dir}/uml-editor.html`).text();
+	classEditorHtml ??= await Bun.file(`${import.meta.dir}/uml-editor.html`).text();
+	behaviorEditorHtml ??= await Bun.file(`${import.meta.dir}/uml-behavior-editor.html`).text();
+	erdEditorHtml ??= await Bun.file(`${import.meta.dir}/erd-editor.html`).text();
 	localServer = Bun.serve({ hostname: "::1", port: 0, fetch: handleEditorRequest });
 }
 
-async function createEditorSession(pi: ExtensionAPI, filePath: string, model: UmlModel, token: string): Promise<{ token: string; url: string; path: string }> {
+async function createEditorSession(pi: ExtensionAPI, filePath: string, model: AnyUmlModel, token: string): Promise<{ token: string; url: string; path: string }> {
 	await ensureEditorServer();
 	if (!localServer) throw new Error("UML editor server did not start");
-	editorSessions.set(token, { token, filePath, model, confirmed: false, pi });
+	const editor = isUmlBehaviorModel(model) ? "behavior" : isErdModel(model) ? "erd" : "class";
+	editorSessions.set(token, { token, filePath, model, editor, confirmed: false, pi });
 	return { token, url: `http://${editorHost(token)}:${localServer.port}/uml/${token}`, path: filePath };
 }
 
@@ -563,7 +831,7 @@ async function handleEditorRequest(request: Request): Promise<Response> {
 		const session = editorSessions.get(match[1]);
 		if (!session) return jsonResponse({ error: "editor session not found" }, 404);
 		if (!localServer || url.hostname !== editorHost(match[1]) || url.port !== String(localServer.port)) return new Response("Not found", { status: 404 });
-		if (!match[2]) return new Response(editorHtml, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" } });
+		if (!match[2]) return new Response(session.editor === "class" ? classEditorHtml : session.editor === "behavior" ? behaviorEditorHtml : erdEditorHtml, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" } });
 		if (match[2] === "model" && request.method === "GET") return jsonResponse({ model: session.model, path: session.filePath });
 		if (match[2] === "confirm" && request.method === "POST") return confirmModel(request, session);
 		return new Response("Method not allowed", { status: 405 });
@@ -574,8 +842,12 @@ async function confirmModel(request: Request, session: EditorSession): Promise<R
 	if (session.confirmed) return jsonResponse({ error: "model was already confirmed" }, 409);
 	if (Number(request.headers.get("content-length") ?? "0") > 2_000_000) return jsonResponse({ error: "model payload is too large" }, 413);
 	const payload: unknown = await request.json();
-	if (payload === null || typeof payload !== "object" || Array.isArray(payload) || !("model" in payload) || !isUmlModel(payload.model)) return jsonResponse({ error: "request does not contain a supported UML model" }, 400);
-	const model = canonicalizeUmlModel(payload.model);
+	if (payload === null || typeof payload !== "object" || Array.isArray(payload) || !("model" in payload)) return jsonResponse({ error: "request does not contain a supported UML model" }, 400);
+	const model = session.editor === "class"
+		? isUmlModel(payload.model) ? canonicalizeUmlModel(payload.model) : undefined
+		: session.editor === "erd"
+			? isErdModel(payload.model) ? canonicalizeErdModel(payload.model) : undefined
+			: isUmlBehaviorModel(payload.model) && isUmlBehaviorModel(session.model) && payload.model.diagramType === session.model.diagramType ? canonicalizeBehaviorModel(payload.model) : undefined;
 	await persistModel(session.filePath, model, session.token);
 	session.model = model;
 	session.confirmed = true;

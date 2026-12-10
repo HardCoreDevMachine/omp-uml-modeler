@@ -1,7 +1,7 @@
 {
   "name": "omp-uml-modeler",
-  "version": "0.1.0",
-  "description": "Interactive UML 2.5 class-diagram editor for OMP",
+  "version": "0.2.0",
+  "description": "Interactive UML 2.5 and ERD diagram editor for OMP",
   "license": "MIT",
   "type": "module",
   "files": [
@@ -11,7 +11,10 @@
     "omp-plugin",
     "pi-package",
     "uml",
-    "class-diagram"
+    "class-diagram",
+    "sequence-diagram",
+    "use-case-diagram",
+    "erd"
   ],
   "scripts": {
     "test": "bun test tests/*.test.ts"

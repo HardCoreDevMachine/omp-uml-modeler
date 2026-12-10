@@ -91,6 +91,7 @@ header strong { white-space: nowrap; font-size: 15px; }
 .primary { color: var(--base); background: var(--blue); border-color: var(--blue); }
 .primary:hover { color: var(--base); background: var(--lavender); }
 .theme-toggle { border-color: var(--mauve); }
+.header-actions select { width: auto; min-height: 28px; padding: 5px 7px; font-size: 11px; }
 #app { height: calc(100vh - 72px); display: grid; grid-template-columns: 192px minmax(460px, 1fr) 420px; }
 aside { background: var(--mantle); overflow: auto; }
 #palette { border-right: 1px solid var(--surface0); padding: 16px 12px; }
@@ -177,6 +178,8 @@ section label > input, section label > select, section label > textarea { margin
   </div>
   <div class="header-actions">
     <button id="fit" type="button"><span class="button-icon" aria-hidden="true">⌖</span><span>К выбранному</span></button>
+    <select id="export-format" aria-label="Формат экспорта"><option value="svg">SVG</option><option value="png">PNG</option><option value="jpeg">JPEG</option></select>
+    <button id="export" type="button"><span class="button-icon" aria-hidden="true">⇩</span><span>Скачать</span></button>
     <button id="confirm" class="primary" type="button"><span class="button-icon" aria-hidden="true">✓</span><span>Записать XMI</span></button>
     <button id="theme-toggle" class="theme-toggle" type="button" title="Переключить на светлую тему Catppuccin Latte" aria-label="Переключить на светлую тему Catppuccin Latte" aria-pressed="false"><span class="button-icon" aria-hidden="true">☼</span><span class="theme-label">Latte</span></button>
   </div>
@@ -273,6 +276,51 @@ section label > input, section label > select, section label > textarea { margin
     status.className = `visible${error ? ' error' : ''}`;
     window.clearTimeout(statusMessage.timer);
     statusMessage.timer = window.setTimeout(() => { status.className = ''; }, 3500);
+  }
+  function diagramSource() {
+    const copy = svg.cloneNode(true), viewBox = svg.viewBox.baseVal, style = document.createElementNS('http://www.w3.org/2000/svg', 'style'), background = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    copy.setAttribute('width', String(viewBox.width));
+    copy.setAttribute('height', String(viewBox.height));
+    copy.dataset.theme = document.documentElement.dataset.theme || 'frappe';
+    style.textContent = document.querySelector('style').textContent;
+    copy.querySelector('defs').prepend(style);
+    background.setAttribute('width', String(viewBox.width));
+    background.setAttribute('height', String(viewBox.height));
+    background.setAttribute('fill', getComputedStyle(document.documentElement).getPropertyValue('--base').trim());
+    copy.insertBefore(background, copy.firstChild);
+    return new XMLSerializer().serializeToString(copy);
+  }
+  function downloadDiagram(blob, extension) {
+    const link = document.createElement('a'), title = state.model.title.trim().replace(/[<>:"/\\|?*\u0000-\u001F]/g, '-') || 'uml-diagram';
+    link.href = URL.createObjectURL(blob);
+    link.download = `${title}.${extension}`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 0);
+  }
+  async function exportDiagram() {
+    if (!state.model) return;
+    const format = document.querySelector('#export-format').value, source = diagramSource();
+    if (format === 'svg') {
+      downloadDiagram(new Blob([source], { type: 'image/svg+xml;charset=utf-8' }), 'svg');
+      return statusMessage('SVG скачан.');
+    }
+    const image = new Image(), viewBox = svg.viewBox.baseVal;
+    try {
+      await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error('Не удалось подготовить изображение.')); image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`; });
+      const canvas = document.createElement('canvas'), context = canvas.getContext('2d');
+      if (!context) throw new Error('Браузер не поддерживает экспорт изображений.');
+      canvas.width = viewBox.width;
+      canvas.height = viewBox.height;
+      context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--base').trim();
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0);
+      const type = format === 'png' ? 'image/png' : 'image/jpeg';
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, type, 0.92));
+      if (!blob) throw new Error('Не удалось создать изображение.');
+      downloadDiagram(blob, format);
+      statusMessage(`${format.toUpperCase()} скачан.`);
+    } catch (error) { statusMessage(error.message, true); }
   }
   function elementByName(name) { return state.model.elements.find(item => item.name === name); }
   function commentById(id) { return (state.model.comments || []).find(comment => comment.id === id); }
@@ -616,6 +664,7 @@ section label > input, section label > select, section label > textarea { margin
     if (!layoutKey) return statusMessage('Выбери элемент или комментарий.', true);
     const p = position(layoutKey); scroll.scrollTo({ left: Math.max(0, p.x - 100), top: Math.max(0, p.y - 100), behavior: 'smooth' });
   });
+  document.querySelector('#export').addEventListener('click', exportDiagram);
   document.addEventListener('keydown', event => {
     if (event.key !== 'Delete' || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || !state.selected) return;
     event.preventDefault();

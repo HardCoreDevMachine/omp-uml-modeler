@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- OMP UML Modeler -->
+<xmi:XMI xmi:version="2.5" xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:uml="http://www.omg.org/spec/UML/20161101">
+  <uml:Model xmi:id="model-checkout-erd" name="Checkout data model">
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type-uuid" name="UUID"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type-text" name="text"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type-decimal" name="decimal"/>
+    <packagedElement xmi:type="uml:Class" xmi:id="entity-customer" name="Customer" visibility="public">
+      <ownedAttribute xmi:id="field-customer-id" name="id" visibility="public" type="type-uuid" lower="1" upper="1"/>
+      <ownedAttribute xmi:id="field-customer-email" name="email" visibility="public" type="type-text" lower="1" upper="1"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="entity-customer-profile" name="CustomerProfile" visibility="public">
+      <ownedAttribute xmi:id="field-profile-customer-id" name="customer_id" visibility="public" type="type-uuid" lower="1" upper="1"/>
+      <ownedAttribute xmi:id="field-profile-full-name" name="full_name" visibility="public" type="type-text" lower="1" upper="1"/>
+      <ownedAttribute xmi:id="field-profile-phone" name="phone" visibility="public" type="type-text" lower="0" upper="1"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="entity-order" name="Order" visibility="public">
+      <ownedAttribute xmi:id="field-order-id" name="id" visibility="public" type="type-uuid" lower="1" upper="1"/>
+      <ownedAttribute xmi:id="field-order-customer-id" name="customer_id" visibility="public" type="type-uuid" lower="1" upper="1"/>
+      <ownedAttribute xmi:id="field-order-total" name="total" visibility="public" type="type-decimal" lower="1" upper="1"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="entity-invoice" name="Invoice" visibility="public">
+      <ownedAttribute xmi:id="field-invoice-id" name="id" visibility="public" type="type-uuid" lower="1" upper="1"/>
+      <ownedAttribute xmi:id="field-invoice-order-id" name="order_id" visibility="public" type="type-uuid" lower="1" upper="1"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="entity-product" name="Product" visibility="public">
+      <ownedAttribute xmi:id="field-product-id" name="id" visibility="public" type="type-uuid" lower="1" upper="1"/>
+      <ownedAttribute xmi:id="field-product-sku" name="sku" visibility="public" type="type-text" lower="1" upper="1"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="entity-category" name="Category" visibility="public">
+      <ownedAttribute xmi:id="field-category-id" name="id" visibility="public" type="type-uuid" lower="1" upper="1"/>
+      <ownedAttribute xmi:id="field-category-name" name="name" visibility="public" type="type-text" lower="1" upper="1"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="relationship-profile" name="profile" memberEnd="relationship-profile-source relationship-profile-target">
+      <ownedEnd xmi:id="relationship-profile-source" type="entity-customer" lower="1" upper="1"/>
+      <ownedEnd xmi:id="relationship-profile-target" type="entity-customer-profile" lower="1" upper="1"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="relationship-places" name="places" memberEnd="relationship-places-source relationship-places-target">
+      <ownedEnd xmi:id="relationship-places-source" type="entity-customer" lower="1" upper="1"/>
+      <ownedEnd xmi:id="relationship-places-target" type="entity-order" lower="0" upper="*"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="relationship-invoice-for" name="for" memberEnd="relationship-invoice-for-source relationship-invoice-for-target">
+      <ownedEnd xmi:id="relationship-invoice-for-source" type="entity-invoice" lower="0" upper="*"/>
+      <ownedEnd xmi:id="relationship-invoice-for-target" type="entity-order" lower="1" upper="1"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="relationship-classified-as" name="classified as" memberEnd="relationship-classified-as-source relationship-classified-as-target">
+      <ownedEnd xmi:id="relationship-classified-as-source" type="entity-product" lower="0" upper="*"/>
+      <ownedEnd xmi:id="relationship-classified-as-target" type="entity-category" lower="0" upper="*"/>
+    </packagedElement>
+  </uml:Model>
+  <xmi:Extension extender="omp-uml-modeler">
+    <layout>
+      <node name="Customer" x="80" y="90"/>
+      <node name="CustomerProfile" x="450" y="90"/>
+      <node name="Order" x="80" y="400"/>
+      <node name="Invoice" x="450" y="400"/>
+      <node name="Product" x="820" y="90"/>
+      <node name="Category" x="820" y="400"/>
+    </layout>
+  </xmi:Extension>
+  <xmi:Extension extender="omp-uml-modeler">
+    <erd>
+      <field entity="Customer" name="id" primaryKey="true"/>
+      <field entity="Customer" name="email"/>
+      <field entity="CustomerProfile" name="customer_id" primaryKey="true" foreignKey="true"/>
+      <field entity="CustomerProfile" name="full_name"/>
+      <field entity="CustomerProfile" name="phone"/>
+      <field entity="Order" name="id" primaryKey="true"/>
+      <field entity="Order" name="customer_id" foreignKey="true"/>
+      <field entity="Order" name="total"/>
+      <field entity="Invoice" name="id" primaryKey="true"/>
+      <field entity="Invoice" name="order_id" foreignKey="true"/>
+      <field entity="Product" name="id" primaryKey="true"/>
+      <field entity="Product" name="sku"/>
+      <field entity="Category" name="id" primaryKey="true"/>
+      <field entity="Category" name="name"/>
+      <relationship kind="one-to-one" source="Customer" target="CustomerProfile" name="profile"/>
+      <relationship kind="one-to-many" source="Customer" target="Order" name="places"/>
+      <relationship kind="many-to-one" source="Invoice" target="Order" name="for"/>
+      <relationship kind="many-to-many" source="Product" target="Category" name="classified as"/>
+    </erd>
+  </xmi:Extension>
+</xmi:XMI>
