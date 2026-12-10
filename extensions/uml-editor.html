@@ -95,6 +95,7 @@ header strong { white-space: nowrap; font-size: 15px; }
 aside { background: var(--mantle); overflow: auto; }
 #palette { border-right: 1px solid var(--surface0); padding: 16px 12px; }
 #inspector { border-left: 1px solid var(--surface0); padding: 18px; min-width: 0; }
+.inventory { margin:-4px -4px 20px; padding:12px; background:var(--base); border:1px solid var(--surface0); border-radius:5px; } .inventory .panel-title { margin-bottom:12px; } .inventory h3 { margin:12px 0 6px; color:var(--subtext0); font-size:10px; letter-spacing:.09em; text-transform:uppercase; } .inventory .panel-title + h3 { margin-top:0; } .inventory-list { display:grid; grid-template-columns:minmax(0,1fr); gap:4px; max-height:160px; overflow:auto; overscroll-behavior:contain; } .inventory-list .tool-button { margin-top:0; } .inventory-list .tool-button.active { border-color:var(--lavender); background:var(--surface0); }
 .panel-title { margin: 0 0 12px; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--subtext0); }
 .tool-group { border-bottom: 1px solid var(--surface0); margin-bottom: 18px; padding-bottom: 16px; }
 .tool-group:last-child { border: 0; }
@@ -182,6 +183,15 @@ section label > input, section label > select, section label > textarea { margin
 </header>
 <div id="app">
   <aside id="palette" aria-label="Инструменты диаграммы">
+    <section class="inventory" aria-label="На диаграмме">
+      <h2 class="panel-title">На диаграмме</h2>
+      <h3>Элементы</h3>
+      <div id="created-elements" class="inventory-list"></div>
+      <h3>Связи</h3>
+      <div id="created-relationships" class="inventory-list"></div>
+      <h3>Комментарии</h3>
+      <div id="created-comments" class="inventory-list"></div>
+    </section>
     <div class="tool-group">
       <h2 class="panel-title">Элементы</h2>
       <button class="tool-button element-tool" data-kind="class" type="button" title="Добавить класс"><span class="tool-icon">▣</span><span class="tool-label">Класс</span></button>
@@ -329,13 +339,27 @@ section label > input, section label > select, section label > textarea { margin
     const label = relationship.name || '';
     return `<g data-index="${index}"><line class="edge-hit" x1="${line.x1}" y1="${line.y1}" x2="${line.x2}" y2="${line.y2}"/><line class="edge${dashed ? ' dashed' : ''}${selected ? ' selected' : ''}" x1="${line.x1}" y1="${line.y1}" x2="${line.x2}" y2="${line.y2}" ${relationshipMarkers(relationship.kind)}/>${label ? `<text class="edge-label" x="${(line.x1 + line.x2) / 2}" y="${(line.y1 + line.y2) / 2 - 7}" text-anchor="middle">${esc(label)}</text>` : ''}${relationship.sourceMultiplicity ? `<text class="edge-label" x="${line.x1 + 10}" y="${line.y1 - 8}">${esc(relationship.sourceMultiplicity)}</text>` : ''}${relationship.targetMultiplicity ? `<text class="edge-label" x="${line.x2 + 10}" y="${line.y2 - 8}">${esc(relationship.targetMultiplicity)}</text>` : ''}</g>`;
   }
-  function render() {
-    if (!state.model) return;
+  function renderCanvas() {
     ensureLayout();
     edges.innerHTML = [...state.model.comments.map(annotationMarkup), ...state.model.relationships.map(relationshipMarkup)].join('');
     nodes.innerHTML = [...state.model.elements.map(nodeMarkup), ...state.model.comments.map(commentMarkup)].join('');
-    renderInspector();
   }
+  function inventoryIcon(kind) { return { class:'▣', interface:'◫', enumeration:'☷', comment:'✎', association:'—', aggregation:'◇', composition:'◆', generalization:'▷', realization:'⇢', dependency:'⇢' }[kind] || '•'; }
+  function inventoryButton(kind, label, data, active) { return `<button class="tool-button${active?' active':''}" ${data} type="button"><span class="tool-icon" aria-hidden="true">${inventoryIcon(kind)}</span><span class="tool-label">${esc(label)}</span></button>`; }
+  function panTo(layoutKey) { const p=position(layoutKey);scroll.scrollTo({left:Math.max(0,p.x-100),top:Math.max(0,p.y-100),behavior:'smooth'}); }
+  function focusElement(name) { state.selected={type:'element',name};render();panTo(name); }
+  function focusComment(id) { state.selected={type:'comment',id};render();panTo(commentLayoutKey(id)); }
+  function focusRelationship(index) { const relationship=state.model.relationships[index];if(!relationship)return;state.selected={type:'relationship',index};render();const line=midpoint(relationship.source,relationship.target);scroll.scrollTo({left:Math.max(0,(line.x1+line.x2)/2-100),top:Math.max(0,(line.y1+line.y2)/2-100),behavior:'smooth'}); }
+  function renderNavigation() {
+    const elementList=document.querySelector('#created-elements'),relationshipList=document.querySelector('#created-relationships'),commentList=document.querySelector('#created-comments');if(!elementList||!relationshipList||!commentList)return;
+    elementList.innerHTML=state.model.elements.length?state.model.elements.map((element,index)=>inventoryButton(element.kind,`${{class:'Класс',interface:'Интерфейс',enumeration:'Перечисление'}[element.kind]} · ${element.name}`,`data-nav-element="${index}"`,state.selected?.type==='element'&&state.selected.name===element.name)).join(''):'<p class="help">Нет элементов.</p>';
+    relationshipList.innerHTML=state.model.relationships.length?state.model.relationships.map((relationship,index)=>inventoryButton(relationship.kind,`${relationshipLabels[relationship.kind]} · ${relationship.source} → ${relationship.target}${relationship.name?`: ${relationship.name}`:''}`,`data-nav-relationship="${index}"`,state.selected?.type==='relationship'&&state.selected.index===index)).join(''):'<p class="help">Нет связей.</p>';
+    commentList.innerHTML=state.model.comments.length?state.model.comments.map((comment,index)=>inventoryButton('comment',`Комментарий · ${comment.body.split(/\r?\n/,1)[0]||'без текста'}`,`data-nav-comment="${index}"`,state.selected?.type==='comment'&&state.selected.id===comment.id)).join(''):'<p class="help">Нет комментариев.</p>';
+    elementList.querySelectorAll('[data-nav-element]').forEach(button=>button.addEventListener('click',()=>focusElement(state.model.elements[Number(button.dataset.navElement)].name)));
+    relationshipList.querySelectorAll('[data-nav-relationship]').forEach(button=>button.addEventListener('click',()=>focusRelationship(Number(button.dataset.navRelationship))));
+    commentList.querySelectorAll('[data-nav-comment]').forEach(button=>button.addEventListener('click',()=>focusComment(state.model.comments[Number(button.dataset.navComment)].id)));
+  }
+  function render() { if (!state.model) return; renderCanvas(); renderInspector(); renderNavigation(); }
   function renderInspector() {
     if (!state.selected) {
       inspector.innerHTML = `<h2 class="panel-title">Свойства</h2><p class="empty">Выбери элемент, комментарий или связь. Позиции попадут в XMI только после подтверждения.</p>`;
@@ -573,8 +597,7 @@ section label > input, section label > select, section label > textarea { margin
     const drag = state.drag;
     if (!drag || event.pointerId !== drag.pointerId) return;
     state.model.layout[drag.layoutKey] = { x: Math.max(20, drag.x + event.clientX - drag.clientX), y: Math.max(20, drag.y + event.clientY - drag.clientY) };
-    edges.innerHTML = [...state.model.comments.map(annotationMarkup), ...state.model.relationships.map(relationshipMarkup)].join('');
-    nodes.innerHTML = [...state.model.elements.map(nodeMarkup), ...state.model.comments.map(commentMarkup)].join('');
+    renderCanvas();
   });
   svg.addEventListener('pointerup', event => {
     if (state.drag?.pointerId !== event.pointerId) return;
