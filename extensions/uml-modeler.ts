@@ -655,10 +655,22 @@ function returnId(owner: string, operation: UmlOperation): string { return `retu
 function literalId(owner: string, name: string): string { return `literal-${stableId(owner)}-${stableId(name)}`; }
 function relationshipId(relationship: UmlRelationship): string { return `relationship-${stableId(relationshipKey(relationship))}`; }
 
-let classEditorHtml: string | undefined;
-let behaviorEditorHtml: string | undefined;
-let erdEditorHtml: string | undefined;
-let activityEditorHtml: string | undefined;
+let editorHtml: string | undefined;
+const EDITOR_ASSETS: Record<string, string> = {
+	"app.js": "text/javascript; charset=utf-8",
+	"session.js": "text/javascript; charset=utf-8",
+	"export.js": "text/javascript; charset=utf-8",
+	"editor.css": "text/css; charset=utf-8",
+	"drag.js": "text/javascript; charset=utf-8",
+	"diagrams/class.js": "text/javascript; charset=utf-8",
+	"diagrams/class.css": "text/css; charset=utf-8",
+	"diagrams/behavior.js": "text/javascript; charset=utf-8",
+	"diagrams/behavior.css": "text/css; charset=utf-8",
+	"diagrams/erd.js": "text/javascript; charset=utf-8",
+	"diagrams/erd.css": "text/css; charset=utf-8",
+	"diagrams/activity.js": "text/javascript; charset=utf-8",
+	"diagrams/activity.css": "text/css; charset=utf-8",
+};
 let localServer: LocalHttpServer | undefined;
 const editorSessions = new Map<string, EditorSession>();
 
@@ -828,10 +840,7 @@ async function persistModel(filePath: string, model: AnyUmlModel, token: string)
 
 async function ensureEditorServer(): Promise<void> {
 	if (localServer) return;
-	classEditorHtml ??= await Bun.file(`${import.meta.dir}/uml-editor.html`).text();
-	behaviorEditorHtml ??= await Bun.file(`${import.meta.dir}/uml-behavior-editor.html`).text();
-	erdEditorHtml ??= await Bun.file(`${import.meta.dir}/erd-editor.html`).text();
-	activityEditorHtml ??= await Bun.file(`${import.meta.dir}/uml-activity-editor.html`).text();
+	editorHtml ??= await Bun.file(`${import.meta.dir}/editor/index.html`).text();
 	localServer = Bun.serve({ hostname: "::1", port: 0, fetch: handleEditorRequest });
 }
 
@@ -857,13 +866,18 @@ function editorToolResult(editor: { token: string; url: string; path: string }):
 async function handleEditorRequest(request: Request): Promise<Response> {
 	try {
 		const url = new URL(request.url);
-		const match = /^\/uml\/([^/]+)(?:\/(model|confirm))?$/.exec(url.pathname);
+		const match = /^\/uml\/([^/]+)(?:\/(model|confirm|assets\/[^?]*))?$/.exec(url.pathname);
 		if (!match) return new Response("Not found", { status: 404 });
 		const session = editorSessions.get(match[1]);
 		if (!session) return jsonResponse({ error: "editor session not found" }, 404);
 		if (!localServer || url.hostname !== editorHost(match[1]) || url.port !== String(localServer.port)) return new Response("Not found", { status: 404 });
-		if (!match[2]) return new Response(session.editor === "class" ? classEditorHtml : session.editor === "behavior" ? behaviorEditorHtml : session.editor === "activity" ? activityEditorHtml : erdEditorHtml, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" } });
-		if (match[2] === "model" && request.method === "GET") return jsonResponse({ model: session.model, path: session.filePath });
+		if (!match[2]) return new Response(editorHtml!.replaceAll("__EDITOR_KIND__", session.editor).replaceAll("__ASSET_BASE__", `/uml/${session.token}/assets`), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'" } });
+		if (match[2].startsWith("assets/")) {
+			const asset = match[2].slice("assets/".length);
+			if (request.method !== "GET" || !Object.hasOwn(EDITOR_ASSETS, asset)) return new Response("Not found", { status: 404 });
+			return new Response(Bun.file(`${import.meta.dir}/editor/${asset}`), { headers: { "content-type": EDITOR_ASSETS[asset], "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+		}
+		if (match[2] === "model" && request.method === "GET") return jsonResponse({ model: session.model, path: session.filePath, editorKind: session.editor });
 		if (match[2] === "confirm" && request.method === "POST") return confirmModel(request, session);
 		return new Response("Method not allowed", { status: 405 });
 	} catch (error) { return jsonResponse({ error: error instanceof Error ? error.message : String(error) }, 500); }

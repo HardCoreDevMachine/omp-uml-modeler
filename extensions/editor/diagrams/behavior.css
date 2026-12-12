@@ -1,0 +1,189 @@
+:root {
+	--actor: #a6e3a1;
+	--usecase: #f9e2af;
+}
+
+#diagram {
+	width: 2200px;
+	height: 1500px;
+}
+
+#diagram .participant,
+#diagram .usecase,
+#diagram .actor { cursor: move; }
+
+#diagram .participant rect,
+#diagram .usecase ellipse,
+#diagram .actor circle,
+#diagram .actor line {
+	fill: var(--surface);
+	stroke: var(--line);
+	stroke-width: 1.5;
+}
+
+#diagram .participant.actor rect,
+#diagram .actor circle,
+#diagram .actor line { stroke: var(--actor); }
+
+#diagram .usecase ellipse { stroke: var(--usecase); }
+
+#diagram .selected rect,
+#diagram .selected ellipse,
+#diagram .selected circle,
+#diagram .selected line {
+	stroke: var(--accent);
+	stroke-width: 3;
+}
+
+#diagram .label {
+	fill: var(--text);
+	font: 14px ui-sans-serif, system-ui, sans-serif;
+	pointer-events: none;
+}
+
+#diagram .lifeline {
+	stroke: var(--line);
+	stroke-width: 1.4;
+	stroke-dasharray: 8 5;
+	pointer-events: none;
+}
+
+#diagram .edge {
+	fill: none;
+	stroke: var(--line);
+	stroke-width: 1.6;
+	pointer-events: none;
+}
+
+#diagram .edge.reply,
+#diagram .edge.async,
+#diagram .edge.include,
+#diagram .edge.extend { stroke-dasharray: 7 5; }
+
+#diagram .edge.selected {
+	stroke: var(--accent);
+	stroke-width: 3;
+}
+
+#diagram .edge-hit {
+	stroke: transparent;
+	stroke-width: 14;
+	cursor: pointer;
+}
+
+#diagram .edge-label {
+	fill: var(--text);
+	font-size: 12px;
+	paint-order: stroke;
+	stroke: var(--bg);
+	stroke-width: 4px;
+	stroke-linejoin: round;
+}
+
+#palette h2,
+#inspector h2 {
+	margin: 0 0 12px;
+	color: var(--muted);
+	font-size: 11px;
+	letter-spacing: .09em;
+	text-transform: uppercase;
+}
+
+#palette .group {
+	padding-bottom: 16px;
+	margin-bottom: 16px;
+	border-bottom: 1px solid var(--surface);
+}
+
+#palette .group button {
+	display: block;
+	width: 100%;
+	margin-top: 6px;
+	text-align: left;
+}
+
+#inspector label {
+	display: block;
+	margin-top: 12px;
+	color: var(--muted);
+	font-size: 12px;
+}
+
+#inspector label input,
+#inspector label select { margin-top: 5px; }
+
+#inspector .actions {
+	display: flex;
+	gap: 8px;
+	margin-top: 18px;
+}
+
+#palette .empty,
+#palette .help,
+#inspector .empty {
+	color: var(--muted);
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+#palette .inventory {
+	margin: -4px -4px 20px;
+	padding: 12px;
+	background: var(--bg);
+	border: 1px solid var(--surface);
+	border-radius: 5px;
+}
+
+#palette .inventory h2 { margin-bottom: 12px; }
+
+#palette .inventory h3 {
+	margin: 12px 0 6px;
+	color: var(--muted);
+	font-size: 10px;
+	letter-spacing: .09em;
+	text-transform: uppercase;
+}
+
+#palette .inventory h2 + h3 { margin-top: 0; }
+
+#palette .created-list {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 4px;
+	max-height: 160px;
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+
+#palette .nav-item {
+	display: flex !important;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	width: 100%;
+	margin: 0 !important;
+}
+
+#palette .nav-item span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+#palette .nav-icon {
+	flex: 0 0 16px;
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+#palette .nav-item.active {
+	color: var(--bg);
+	background: var(--accent);
+	border-color: var(--accent);
+}

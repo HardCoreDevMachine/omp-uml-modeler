@@ -1,0 +1,312 @@
+
+#diagram .entity,
+#diagram .comment {
+  cursor: move;
+}
+
+#diagram .entity rect {
+  fill: var(--surface, #313244);
+  stroke: var(--line, #6c7086);
+  stroke-width: 1.4;
+}
+
+#diagram .entity .entity-header {
+  fill: var(--entity-header, #45475a);
+}
+
+#diagram .entity.selected rect {
+  stroke: var(--accent, #89b4fa);
+  stroke-width: 3;
+}
+
+#diagram .entity text {
+  fill: var(--text, #cdd6f4);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+#diagram .entity .name {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#diagram .entity .field,
+#diagram .entity .field-key {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+#diagram .entity .field {
+  font-size: 12px;
+}
+
+#diagram .entity .field-key {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#diagram .entity .key {
+  fill: var(--key, #f9e2af);
+}
+
+#diagram .entity .foreign {
+  fill: var(--foreign, #a6e3a1);
+}
+
+#diagram .entity .field-comment {
+  fill: var(--muted, #a6adc8);
+  font-size: 10px;
+}
+
+#diagram .edge,
+#diagram .annotation-link {
+  fill: none;
+  pointer-events: none;
+}
+
+#diagram .edge {
+  stroke: var(--line, #6c7086);
+  stroke-width: 1.5;
+}
+
+#diagram .edge.selected {
+  stroke: var(--accent, #89b4fa);
+  stroke-width: 3;
+}
+
+#diagram .edge-hit {
+  cursor: pointer;
+  stroke: transparent;
+  stroke-width: 16;
+}
+
+#diagram .edge-label {
+  fill: var(--text, #cdd6f4);
+  font-size: 12px;
+  paint-order: stroke;
+  pointer-events: none;
+  stroke: var(--bg, #1e1e2e);
+  stroke-linejoin: round;
+  stroke-width: 3px;
+}
+
+#diagram marker path {
+  fill: none;
+  stroke: var(--line, #6c7086);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+#diagram .comment .paper {
+  fill: var(--surface, #313244);
+  stroke: var(--line, #6c7086);
+  stroke-width: 1.4;
+}
+
+#diagram .comment .fold {
+  fill: none;
+  stroke: var(--line, #6c7086);
+  stroke-width: 1.4;
+}
+
+#diagram .comment text {
+  fill: var(--text, #cdd6f4);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+#diagram .comment .comment-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#diagram .comment.selected .paper,
+#diagram .comment.selected .fold {
+  stroke: var(--accent, #89b4fa);
+  stroke-width: 3;
+}
+
+#diagram .annotation-link {
+  stroke: var(--muted, #a6adc8);
+  stroke-dasharray: 5 4;
+  stroke-width: 1.2;
+}
+
+#diagram .entity:focus-visible,
+#diagram .comment:focus-visible {
+  outline: 2px solid var(--accent, #89b4fa);
+  outline-offset: 3px;
+}
+
+#palette h2,
+#inspector h2 {
+  margin: 0 0 12px;
+  color: var(--muted, #a6adc8);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+#palette .group {
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--surface, #313244);
+}
+
+#palette .group:last-child {
+  border: 0;
+}
+
+#palette .tool {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 9px;
+  margin-top: 6px;
+  text-align: left;
+}
+
+#palette .relation-icon {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+#palette .help,
+#palette .empty,
+#inspector .empty {
+  color: var(--muted, #a6adc8);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#palette .inventory {
+  margin: -4px -4px 20px;
+  padding: 12px;
+  border: 1px solid var(--surface, #313244);
+  border-radius: 5px;
+  background: var(--bg, #1e1e2e);
+}
+
+#palette .inventory h3 {
+  margin: 12px 0 6px;
+  color: var(--muted, #a6adc8);
+  font-size: 11px;
+}
+
+#palette .inventory-list {
+  display: grid;
+  gap: 4px;
+  max-height: 190px;
+  overflow: auto;
+}
+
+#palette .inventory button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 7px;
+  text-align: left;
+  font-size: 12px;
+}
+
+
+#inspector label {
+  display: block;
+  margin-top: 12px;
+  color: var(--muted, #a6adc8);
+  font-size: 12px;
+}
+
+#inspector label > input,
+#inspector label > select,
+#inspector label > textarea {
+  margin-top: 5px;
+}
+
+
+#inspector textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+#inspector .actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+#inspector .actions button {
+  min-height: 36px;
+}
+
+#inspector .field-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--surface, #313244);
+  border-radius: 5px;
+}
+
+#inspector .field-row input {
+  min-width: 0;
+  padding: 6px 7px;
+  font-size: 12px;
+}
+
+#inspector .field-row button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+
+#inspector .field-flags {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+#inspector .field-flags label,
+#inspector .comment-target {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 11px;
+}
+
+#inspector .field-flags input,
+#inspector .comment-target input {
+  width: auto;
+  margin: 0;
+}
+
+#inspector .field-comment-label {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 11px;
+}
+
+#inspector .comment-targets {
+  display: grid;
+  gap: 5px;
+  margin: 14px 0 0;
+  padding: 8px;
+  border: 1px solid var(--surface, #313244);
+  border-radius: 5px;
+}
+
+#inspector .comment-targets legend {
+  padding: 0 4px;
+  color: var(--muted, #a6adc8);
+  font-size: 12px;
+}
+
