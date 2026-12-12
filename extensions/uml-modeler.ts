@@ -3,6 +3,10 @@ import { dirname, relative, resolve, sep } from "node:path";
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 import { canonicalizeBehaviorModel, isUmlBehaviorModel, parseBehaviorModelJson, parseOwnBehaviorXmi, serializeBehaviorModel } from "./uml-behavior";
 import type { UmlBehaviorModel } from "./uml-behavior";
+import { canonicalizeActivityModel, isUmlActivityModel, parseActivityModelJson, parseOwnActivityXmi, serializeActivityModel } from "./uml-activity";
+import type { UmlActivityModel } from "./uml-activity";
+export { canonicalizeActivityModel, parseActivityModelJson, parseOwnActivityXmi, serializeActivityModel } from "./uml-activity";
+export type { UmlActivityModel } from "./uml-activity";
 export { canonicalizeBehaviorModel, parseBehaviorModelJson, parseOwnBehaviorXmi, serializeBehaviorModel, validateBehaviorModel } from "./uml-behavior";
 export type { UmlSequenceMessage, UmlSequenceMessageKind, UmlSequenceModel, UmlSequenceParticipant, UmlUseCaseElement, UmlUseCaseModel, UmlUseCaseRelationship, UmlUseCaseRelationshipKind } from "./uml-behavior";
 
@@ -28,8 +32,8 @@ export type ErdRelationship = { kind: ErdRelationshipKind; source: string; targe
 export type ErdModel = { diagramType: "erd"; title: string; entities: ErdEntity[]; relationships: ErdRelationship[]; comments?: UmlComment[]; layout?: UmlLayout };
 
 type XmlElement = { id: string; element: UmlElement; body: string };
-type AnyUmlModel = UmlModel | UmlBehaviorModel | ErdModel;
-type EditorSession = { token: string; filePath: string; model: AnyUmlModel; editor: "class" | "behavior" | "erd"; confirmed: boolean; pi: ExtensionAPI };
+type AnyUmlModel = UmlModel | UmlBehaviorModel | ErdModel | UmlActivityModel;
+type EditorSession = { token: string; filePath: string; model: AnyUmlModel; editor: "class" | "behavior" | "erd" | "activity"; confirmed: boolean; pi: ExtensionAPI };
 type LocalHttpServer = Bun.Server;
 
 const UML_NAMESPACE = "http://www.omg.org/spec/UML/20161101";
@@ -654,6 +658,7 @@ function relationshipId(relationship: UmlRelationship): string { return `relatio
 let classEditorHtml: string | undefined;
 let behaviorEditorHtml: string | undefined;
 let erdEditorHtml: string | undefined;
+let activityEditorHtml: string | undefined;
 let localServer: LocalHttpServer | undefined;
 const editorSessions = new Map<string, EditorSession>();
 
@@ -731,6 +736,31 @@ export default function umlModelerExtension(pi: ExtensionAPI): void {
 		},
 	});
 	pi.registerTool({
+		name: "uml_activity_diagram",
+		label: "UML Activity Diagram",
+		description: "Create or revise a UML activity diagram with actions, decisions, control flows, and concurrent branches. Writes UML XMI and returns an editor URL. Wait for user confirmation before treating the model as approved.",
+		parameters: z.object({ model: z.string().describe("JSON-encoded activity model with diagramType, title, nodes and edges"), path: z.string().optional().describe("Project-relative .xmi path; defaults to docs/uml/<slug>-activity.xmi") }),
+		loadMode: "essential", approval: "write",
+		async execute(_id, params, _signal, _onUpdate, ctx) {
+			const model = parseActivityModelJson(params.model);
+			const filePath = resolveModelPath(ctx.cwd, params.path, `${model.title}-activity`);
+			const token = crypto.randomUUID();
+			await persistModel(filePath, model, token);
+			return editorToolResult(await createEditorSession(pi, filePath, model, token));
+		},
+	});
+	pi.registerTool({
+		name: "open_uml_activity_diagram", label: "Open UML Activity Diagram",
+		description: "Reopen an activity diagram created by this extension.",
+		parameters: z.object({ path: z.string().describe("Project-relative path to an activity XMI file created by this extension") }),
+		loadMode: "discoverable", approval: "read",
+		async execute(_id, params, _signal, _onUpdate, ctx) {
+			const filePath = resolveExistingModelPath(ctx.cwd, params.path);
+			const model = parseOwnActivityXmi(await Bun.file(filePath).text());
+			return editorToolResult(await createEditorSession(pi, filePath, model, crypto.randomUUID()));
+		},
+	});
+	pi.registerTool({
 		name: "uml_erd_diagram",
 		label: "ERD Diagram",
 		description: "Create or revise an entity-relationship diagram. Supports entities, typed fields, primary and foreign keys, and one-to-one, one-to-many, many-to-one, and many-to-many relationships. Writes deterministic UML 2.5 XMI and returns a local editor URL. Wait for user confirmation before treating the model as approved.",
@@ -771,7 +801,7 @@ export default function umlModelerExtension(pi: ExtensionAPI): void {
 			return editorToolResult(await createEditorSession(pi, filePath, model, crypto.randomUUID()));
 		},
 	});
-	pi.registerCommand("uml", { description: "Explain how to create UML class, sequence, use-case, and ERD models", handler: async (_args, ctx) => { ctx.ui.notify("Ask me to create or revise a UML class, sequence, use-case, or ERD diagram; I will return a local editor link.", "info"); } });
+	pi.registerCommand("uml", { description: "Explain how to create UML and ERD models", handler: async (_args, ctx) => { ctx.ui.notify("Ask me to create or revise a UML class, sequence, use-case, activity, or ERD diagram; I will return a local editor link.", "info"); } });
 }
 
 function resolveModelPath(cwd: string, requested: string | undefined, title: string): string {
@@ -792,7 +822,7 @@ function slugify(title: string): string { return title.toLowerCase().trim().repl
 async function persistModel(filePath: string, model: AnyUmlModel, token: string): Promise<void> {
 	await mkdir(dirname(filePath), { recursive: true });
 	const temporaryPath = `${filePath}.${token}.tmp`;
-	await Bun.write(temporaryPath, isUmlBehaviorModel(model) ? serializeBehaviorModel(model) : isErdModel(model) ? serializeErdModel(model) : serializeUmlModel(model));
+	await Bun.write(temporaryPath, isUmlBehaviorModel(model) ? serializeBehaviorModel(model) : isErdModel(model) ? serializeErdModel(model) : isUmlActivityModel(model) ? serializeActivityModel(model) : serializeUmlModel(model));
 	try { await rename(temporaryPath, filePath); } catch (error) { await unlink(temporaryPath).catch(() => undefined); throw error; }
 }
 
@@ -801,13 +831,14 @@ async function ensureEditorServer(): Promise<void> {
 	classEditorHtml ??= await Bun.file(`${import.meta.dir}/uml-editor.html`).text();
 	behaviorEditorHtml ??= await Bun.file(`${import.meta.dir}/uml-behavior-editor.html`).text();
 	erdEditorHtml ??= await Bun.file(`${import.meta.dir}/erd-editor.html`).text();
+	activityEditorHtml ??= await Bun.file(`${import.meta.dir}/uml-activity-editor.html`).text();
 	localServer = Bun.serve({ hostname: "::1", port: 0, fetch: handleEditorRequest });
 }
 
 async function createEditorSession(pi: ExtensionAPI, filePath: string, model: AnyUmlModel, token: string): Promise<{ token: string; url: string; path: string }> {
 	await ensureEditorServer();
 	if (!localServer) throw new Error("UML editor server did not start");
-	const editor = isUmlBehaviorModel(model) ? "behavior" : isErdModel(model) ? "erd" : "class";
+	const editor = isUmlBehaviorModel(model) ? "behavior" : isErdModel(model) ? "erd" : isUmlActivityModel(model) ? "activity" : "class";
 	editorSessions.set(token, { token, filePath, model, editor, confirmed: false, pi });
 	return { token, url: `http://${editorHost(token)}:${localServer.port}/uml/${token}`, path: filePath };
 }
@@ -831,7 +862,7 @@ async function handleEditorRequest(request: Request): Promise<Response> {
 		const session = editorSessions.get(match[1]);
 		if (!session) return jsonResponse({ error: "editor session not found" }, 404);
 		if (!localServer || url.hostname !== editorHost(match[1]) || url.port !== String(localServer.port)) return new Response("Not found", { status: 404 });
-		if (!match[2]) return new Response(session.editor === "class" ? classEditorHtml : session.editor === "behavior" ? behaviorEditorHtml : erdEditorHtml, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" } });
+		if (!match[2]) return new Response(session.editor === "class" ? classEditorHtml : session.editor === "behavior" ? behaviorEditorHtml : session.editor === "activity" ? activityEditorHtml : erdEditorHtml, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" } });
 		if (match[2] === "model" && request.method === "GET") return jsonResponse({ model: session.model, path: session.filePath });
 		if (match[2] === "confirm" && request.method === "POST") return confirmModel(request, session);
 		return new Response("Method not allowed", { status: 405 });
@@ -847,7 +878,10 @@ async function confirmModel(request: Request, session: EditorSession): Promise<R
 		? isUmlModel(payload.model) ? canonicalizeUmlModel(payload.model) : undefined
 		: session.editor === "erd"
 			? isErdModel(payload.model) ? canonicalizeErdModel(payload.model) : undefined
-			: isUmlBehaviorModel(payload.model) && isUmlBehaviorModel(session.model) && payload.model.diagramType === session.model.diagramType ? canonicalizeBehaviorModel(payload.model) : undefined;
+			: session.editor === "activity"
+				? isUmlActivityModel(payload.model) ? canonicalizeActivityModel(payload.model) : undefined
+				: isUmlBehaviorModel(payload.model) && isUmlBehaviorModel(session.model) && payload.model.diagramType === session.model.diagramType ? canonicalizeBehaviorModel(payload.model) : undefined;
+	if (!model) return jsonResponse({ error: "request does not contain the editor's supported UML model" }, 400);
 	await persistModel(session.filePath, model, session.token);
 	session.model = model;
 	session.confirmed = true;

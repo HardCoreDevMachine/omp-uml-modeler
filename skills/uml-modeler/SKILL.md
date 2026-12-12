@@ -1,6 +1,6 @@
 ---
 name: uml-modeler
-description: Create or reopen UML class, sequence, and use-case diagrams or ERD diagrams with the OMP UML Modeler plugin. Use when a user asks to model, edit, or review these diagrams, entities, or their relationships.
+description: Create or reopen UML class, sequence, use-case and activity diagrams or ERD diagrams with the OMP UML Modeler plugin. Use when a user asks to model, edit, or review these diagrams, entities, or their relationships.
 ---
 
 # UML Modeler
@@ -14,6 +14,7 @@ Use the plugin tools to create or open a diagram. Do not write XMI by hand.
 | Classes, interfaces, operations | `uml_class_diagram` | `open_uml_class_diagram` |
 | Ordered messages between participants | `uml_sequence_diagram` | `open_uml_sequence_diagram` |
 | Actors and use cases | `uml_use_case_diagram` | `open_uml_use_case_diagram` |
+| Workflows and flowcharts | `uml_activity_diagram` | `open_uml_activity_diagram` |
 | Database entities and cardinalities | `uml_erd_diagram` | `open_uml_erd_diagram` |
 
 Use a class diagram for a design involving several classes and their relationships. Do not create one for a local question about a single implementation. Open tools accept only this plugin's XMI format.
@@ -58,6 +59,14 @@ Participant `kind` is `actor` or `lifeline`. Message `kind` is `sync`, `async`, 
 ```
 
 Element `kind` is `actor` or `usecase`. Relationship `kind` is `association`, `include`, `extend`, or `generalization`. Each relationship needs distinct `source` and `target`. Include and extend require two use cases. Generalization requires matching element kinds. Relationships may have a `name`.
+
+### Activity diagram
+
+```json
+{"diagramType":"activity","title":"Order workflow","nodes":[{"kind":"initial","name":"Start"},{"kind":"action","name":"Validate order"},{"kind":"final","name":"End"}],"edges":[{"source":"Start","target":"Validate order"},{"source":"Validate order","target":"End"}]}
+```
+
+Node `kind` is `initial`, `action`, `decision`, `merge`, `fork`, `join`, or `final`. Each node needs a unique `name`. Each edge needs `source` and `target`; an optional `guard` describes its condition.
 
 ### ERD
 

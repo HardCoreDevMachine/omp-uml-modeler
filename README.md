@@ -1,6 +1,6 @@
 # OMP UML Modeler
 
-An interactive UML 2.5 class, sequence, use-case, and ERD diagram editor for [OMP](https://github.com/oh-my-pi/oh-my-pi). It runs entirely on the local machine and uses no CDN or external network service.
+An interactive UML 2.5 class, sequence, use-case, activity, and ERD diagram editor for [OMP](https://github.com/oh-my-pi/oh-my-pi). It runs entirely on the local machine and uses no CDN or external network service.
 
 ## Install from a clone
 
@@ -14,11 +14,12 @@ The bundled `uml-modeler` skill is discovered with the plugin. Restart OMP after
 
 ## Use
 
-The extension provides eight tools:
+The extension provides ten tools:
 
 - `uml_class_diagram` and `open_uml_class_diagram` create and reopen class models.
 - `uml_sequence_diagram` and `open_uml_sequence_diagram` create and reopen sequence models.
 - `uml_use_case_diagram` and `open_uml_use_case_diagram` create and reopen use-case models.
+- `uml_activity_diagram` and `open_uml_activity_diagram` create and reopen activity diagrams.
 - `uml_erd_diagram` and `open_uml_erd_diagram` create and reopen entity-relationship models.
 
 Class diagrams support classes, interfaces, enumerations, all supported relationship kinds, comments, multiplicities, attributes, and operations. Sequence diagrams support actors, lifelines, and ordered synchronous, asynchronous, reply, create, and delete messages. Use-case diagrams support actors, use cases, associations, includes, extensions, and generalizations. ERD diagrams support entities, typed fields, field comments, standalone comments, primary and foreign keys, nullable fields, and 1:1, 1:N, N:1, and N:M cardinality relationships. Drag diagram elements to place them. **Write XMI** persists canonical XML and forwards the complete model to OMP as a user message. The class, sequence, and use-case editors download the displayed diagram as SVG, PNG, or JPEG.
