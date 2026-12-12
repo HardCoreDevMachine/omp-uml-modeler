@@ -10,7 +10,7 @@ From the repository root:
 omp plugin link --scope user "$PWD"
 ```
 
-Use `--scope project` instead to link the plugin only for the current project. Restart OMP after linking so it discovers the extension.
+The bundled `uml-modeler` skill is discovered with the plugin. Restart OMP after linking so it discovers the extension and skill.
 
 ## Use
 

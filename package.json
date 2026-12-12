@@ -1,11 +1,12 @@
 {
   "name": "omp-uml-modeler",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Interactive UML 2.5 and ERD diagram editor for OMP",
   "license": "MIT",
   "type": "module",
   "files": [
-    "extensions"
+    "extensions",
+    "skills"
   ],
   "keywords": [
     "omp-plugin",
