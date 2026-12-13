@@ -1,6 +1,7 @@
 :root {
 	--actor: #a6e3a1;
 	--usecase: #f9e2af;
+	--frame: #cba6f7;
 }
 
 #diagram {
@@ -21,18 +22,28 @@
 	stroke-width: 1.5;
 }
 
-#diagram .participant.actor rect,
+#diagram .participant.actor circle,
+#diagram .participant.actor line,
 #diagram .actor circle,
 #diagram .actor line { stroke: var(--actor); }
 
 #diagram .usecase ellipse { stroke: var(--usecase); }
 
-#diagram .selected rect,
-#diagram .selected ellipse,
-#diagram .selected circle,
-#diagram .selected line {
+#diagram .participant.selected rect,
+#diagram .usecase.selected ellipse,
+#diagram .actor.selected circle,
+#diagram .actor.selected line {
 	stroke: var(--accent);
 	stroke-width: 3;
+}
+
+#diagram .relation-source rect,
+#diagram .relation-source ellipse,
+#diagram .relation-source circle,
+#diagram .relation-source line {
+	stroke: var(--accent);
+	stroke-width: 2.5;
+	stroke-dasharray: 5 3;
 }
 
 #diagram .label {
@@ -55,10 +66,24 @@
 	pointer-events: none;
 }
 
-#diagram .edge.reply,
-#diagram .edge.async,
 #diagram .edge.include,
 #diagram .edge.extend { stroke-dasharray: 7 5; }
+
+#diagram .edge.async { stroke-dasharray: 9 4; }
+
+#diagram .edge.reply { stroke-dasharray: 3 4; }
+
+#diagram .edge.create {
+	stroke: var(--accent);
+	stroke-width: 2;
+	stroke-dasharray: 3 2;
+}
+
+#diagram .edge.delete {
+	stroke: var(--danger);
+	stroke-width: 2;
+	stroke-dasharray: 2 3;
+}
 
 #diagram .edge.selected {
 	stroke: var(--accent);
@@ -66,6 +91,7 @@
 }
 
 #diagram .edge-hit {
+	fill: none;
 	stroke: transparent;
 	stroke-width: 14;
 	cursor: pointer;
@@ -78,6 +104,87 @@
 	stroke: var(--bg);
 	stroke-width: 4px;
 	stroke-linejoin: round;
+	pointer-events: none;
+}
+
+#diagram .sequence-frame .frame-box {
+	fill: var(--surface);
+	fill-opacity: .24;
+	stroke: var(--frame);
+	stroke-width: 1.6;
+}
+
+#diagram .sequence-frame.selected .frame-box {
+	fill-opacity: .38;
+	stroke: var(--accent);
+	stroke-width: 2.6;
+}
+
+#diagram .frame-header-hit {
+	fill: transparent;
+	cursor: grab;
+	pointer-events: all;
+}
+
+#diagram .frame-kind,
+#diagram .frame-guard {
+	fill: var(--text);
+	font: 12px ui-sans-serif, system-ui, sans-serif;
+	pointer-events: none;
+}
+
+#diagram .frame-kind {
+	font-weight: 700;
+	letter-spacing: .04em;
+}
+
+#diagram .frame-guard {
+	fill: var(--muted);
+	font-size: 11px;
+}
+
+#diagram .frame-divider {
+	stroke: var(--frame);
+	stroke-width: 1.1;
+	stroke-dasharray: 4 3;
+	pointer-events: none;
+}
+
+#diagram .frame-operand-hit {
+	fill: transparent;
+	cursor: pointer;
+	pointer-events: all;
+}
+
+#diagram .frame-operand-hit.active {
+	fill: var(--accent);
+	fill-opacity: .09;
+}
+
+#diagram .frame-resize {
+	fill: var(--frame);
+	stroke: var(--bg);
+	stroke-width: 1;
+	cursor: nwse-resize;
+}
+
+#diagram .activation {
+	fill: var(--surface);
+	stroke: var(--accent);
+	stroke-width: 1.6;
+	pointer-events: none;
+}
+
+#diagram .activation.selected {
+	fill: var(--accent);
+	stroke: var(--text);
+	stroke-width: 2;
+}
+
+#diagram .activation-hit {
+	fill: transparent;
+	cursor: pointer;
+	pointer-events: all;
 }
 
 #palette h2,
@@ -86,6 +193,14 @@
 	color: var(--muted);
 	font-size: 11px;
 	letter-spacing: .09em;
+	text-transform: uppercase;
+}
+
+#inspector h3 {
+	margin: 18px 0 8px;
+	color: var(--muted);
+	font-size: 11px;
+	letter-spacing: .07em;
 	text-transform: uppercase;
 }
 
@@ -112,15 +227,51 @@
 #inspector label input,
 #inspector label select { margin-top: 5px; }
 
+#inspector select[multiple] {
+	min-height: 84px;
+	padding: 4px;
+}
+
 #inspector .actions {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 8px;
 	margin-top: 18px;
 }
 
+#inspector .operand-list {
+	display: grid;
+	gap: 8px;
+}
+
+#inspector .operand-row {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 6px 8px;
+	align-items: end;
+	padding: 8px;
+	border: 1px solid var(--surface);
+	border-radius: 4px;
+}
+
+#inspector .operand-row.active { border-color: var(--accent); }
+
+#inspector .operand-row label {
+	margin: 0;
+}
+
+#inspector .operand-row .operand-count {
+	grid-column: 1 / -1;
+	color: var(--muted);
+	font-size: 11px;
+}
+
+#inspector .operand-row .danger { justify-self: start; }
+
 #palette .empty,
 #palette .help,
-#inspector .empty {
+#inspector .empty,
+#inspector .help {
 	color: var(--muted);
 	font-size: 13px;
 	line-height: 1.5;
@@ -162,6 +313,7 @@
 	min-width: 0;
 	width: 100%;
 	margin: 0 !important;
+	text-align: left;
 }
 
 #palette .nav-item span {

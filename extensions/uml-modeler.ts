@@ -8,7 +8,7 @@ import type { UmlActivityModel } from "./uml-activity";
 export { canonicalizeActivityModel, parseActivityModelJson, parseOwnActivityXmi, serializeActivityModel } from "./uml-activity";
 export type { UmlActivityModel } from "./uml-activity";
 export { canonicalizeBehaviorModel, parseBehaviorModelJson, parseOwnBehaviorXmi, serializeBehaviorModel, validateBehaviorModel } from "./uml-behavior";
-export type { UmlSequenceMessage, UmlSequenceMessageKind, UmlSequenceModel, UmlSequenceParticipant, UmlUseCaseElement, UmlUseCaseModel, UmlUseCaseRelationship, UmlUseCaseRelationshipKind } from "./uml-behavior";
+export type { UmlSequenceActivation, UmlSequenceFrame, UmlSequenceFrameBounds, UmlSequenceFrameKind, UmlSequenceItem, UmlSequenceMessage, UmlSequenceMessageKind, UmlSequenceModel, UmlSequenceOperand, UmlSequenceParticipant, UmlUseCaseElement, UmlUseCaseModel, UmlUseCaseRelationship, UmlUseCaseRelationshipKind } from "./uml-behavior";
 
 
 export type UmlVisibility = "public" | "protected" | "private" | "package";

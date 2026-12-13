@@ -179,7 +179,7 @@ export function mount() {
 
   function panTo(layoutKey) {
     const p = position(layoutKey);
-    scroll.scrollTo({ left: Math.max(0, p.x - 100), top: Math.max(0, p.y - 100), behavior: "smooth" });
+    scroll.scrollTo({ left: Math.max(0, p.x + width / 2 - scroll.clientWidth / 2), top: Math.max(0, p.y - scroll.clientHeight / 3), behavior: "auto" });
   }
 
   function focusElement(name) {
@@ -200,7 +200,7 @@ export function mount() {
     state.selected = { type: "relationship", index };
     render();
     const line = midpoint(relationship.source, relationship.target);
-    scroll.scrollTo({ left: Math.max(0, (line.x1 + line.x2) / 2 - 100), top: Math.max(0, (line.y1 + line.y2) / 2 - 100), behavior: "smooth" });
+    scroll.scrollTo({ left: Math.max(0, (line.x1 + line.x2) / 2 - scroll.clientWidth / 2), top: Math.max(0, (line.y1 + line.y2) / 2 - scroll.clientHeight / 2), behavior: "auto" });
   }
 
   function renderNavigation() {
@@ -295,7 +295,7 @@ export function mount() {
     }
     const annotated = new Set(comment.annotatedElements || []);
     const targets = state.model.elements.map(element => `<label class="comment-target"><input type="checkbox" data-comment-target value="${esc(element.name)}"${annotated.has(element.name) ? " checked" : ""}><span>${esc(element.name)}</span></label>`).join("");
-    inspector.innerHTML = `<h2 class="panel-title">Комментарий</h2><section><label>Текст<textarea id="comment-body" spellcheck="true">${esc(comment.body)}</textarea></label><p class="member-hint">Пунктирная линия привязывает комментарий к выбранным элементам.</p><div class="comment-targets">${targets}</div><div class="inspector-actions"><button id="apply-comment" type="button">Применить</button><button id="delete-comment" class="danger" type="button">Удалить</button></div></section>`;
+    inspector.innerHTML = `<h2 class="panel-title">Комментарий</h2><section><label>Текст<textarea id="comment-body" spellcheck="true">${esc(comment.body)}</textarea></label><p class="member-hint">Необязательно: выбери элементы, к которым относится комментарий. Они будут соединены пунктиром.</p><fieldset class="comment-targets"><legend>Привязать к элементам</legend>${targets || '<span>Нет элементов.</span>'}</fieldset><div class="inspector-actions"><button id="apply-comment" type="button">Применить</button><button id="delete-comment" class="danger" type="button">Удалить</button></div></section>`;
     inspector.querySelector("#apply-comment").onclick = () => applyComment(id);
     inspector.querySelector("#delete-comment").onclick = () => deleteComment(id);
   }
@@ -439,7 +439,7 @@ export function mount() {
     state.selected = { type: "element", name };
     state.relationMode = null;
     updateToolState();
-    render();
+    focusElement(name);
   }
 
   function addComment() {
@@ -451,7 +451,7 @@ export function mount() {
     state.selected = { type: "comment", id };
     state.relationMode = null;
     updateToolState();
-    render();
+    focusComment(id);
   }
 
   function updateToolState() {

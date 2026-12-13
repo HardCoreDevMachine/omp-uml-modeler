@@ -52,6 +52,10 @@ Relationship `kind` is `generalization`, `realization`, `association`, `aggregat
 
 Participant `kind` is `actor` or `lifeline`. Message `kind` is `sync`, `async`, `reply`, `create`, or `delete`. Messages are ordered. Each message needs non-empty `name`, `from`, and `to`.
 
+The `messages` array can also contain frames. A frame has an `id`, a `kind` of `alt`, `opt`, `loop`, or `par`, a `covered` array of participant names, and an `operands` array. Each operand has a `guard` and a `messages` array, which may contain messages and nested frames. An `alt` has at least two operands, with `else` as its last guard; `opt` and `loop` have one guarded operand; `par` has at least two operands. Optional `bounds` give the frame's `x`, `y`, `width`, and `height`.
+
+An optional `activations` array contains `{ "id": "...", "participant": "...", "start": "...", "end": "..." }` objects; `start` and `end` identify ordered messages involving that participant. Supply unique XML-safe IDs for referenced messages, frames, and activations. Legacy messages without IDs remain accepted.
+
 ### Use-case diagram
 
 ```json

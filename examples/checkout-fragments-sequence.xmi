@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- OMP UML Modeler -->
+<xmi:XMI xmi:version="2.5" xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:uml="http://www.omg.org/spec/UML/20161101">
+  <uml:Model xmi:id="model-00041e-000444-00043e-000440-00043c-00043b-000435-00043d-000438-000435-000020-000437-000430-00043a-000430-000437-000430" name="Оформление заказа">
+    <packagedElement xmi:type="uml:Actor" xmi:id="actor-00041f-00043e-00043a-000443-00043f-000430-000442-000435-00043b-00044c" name="Покупатель"/>
+    <packagedElement xmi:type="uml:Interaction" xmi:id="interaction-00041e-000444-00043e-000440-00043c-00043b-000435-00043d-000438-000435-000020-000437-000430-00043a-000430-000437-000430" name="Оформление заказа">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="participant-00041f-00043e-00043a-000443-00043f-000430-000442-000435-00043b-00044c" name="Покупатель" type="actor-00041f-00043e-00043a-000443-00043f-000430-000442-000435-00043b-00044c"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="participant-00041c-000430-000433-000430-000437-000438-00043d" name="Магазин"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="participant-00041e-00043f-00043b-000430-000442-000430" name="Оплата"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="participant-000423-000432-000435-000434-00043e-00043c-00043b-000435-00043d-000438-00044f" name="Уведомления"/>
+      <lifeline xmi:id="lifeline-00041f-00043e-00043a-000443-00043f-000430-000442-000435-00043b-00044c" name="Покупатель" represents="participant-00041f-00043e-00043a-000443-00043f-000430-000442-000435-00043b-00044c"/>
+      <lifeline xmi:id="lifeline-00041c-000430-000433-000430-000437-000438-00043d" name="Магазин" represents="participant-00041c-000430-000433-000430-000437-000438-00043d"/>
+      <lifeline xmi:id="lifeline-00041e-00043f-00043b-000430-000442-000430" name="Оплата" represents="participant-00041e-00043f-00043b-000430-000442-000430"/>
+      <lifeline xmi:id="lifeline-000423-000432-000435-000434-00043e-00043c-00043b-000435-00043d-000438-00044f" name="Уведомления" represents="participant-000423-000432-000435-000434-00043e-00043c-00043b-000435-00043d-000438-00044f"/>
+      <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="sequence-message-order-send" covered="lifeline-00041f-00043e-00043a-000443-00043f-000430-000442-000435-00043b-00044c" message="sequence-message-order"/>
+      <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="sequence-message-order-receive" covered="lifeline-00041c-000430-000433-000430-000437-000438-00043d" message="sequence-message-order"/>
+      <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="sequence-message-pay-send" covered="lifeline-00041c-000430-000433-000430-000437-000438-00043d" message="sequence-message-pay"/>
+      <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="sequence-message-pay-receive" covered="lifeline-00041e-00043f-00043b-000430-000442-000430" message="sequence-message-pay"/>
+      <fragment xmi:type="uml:CombinedFragment" xmi:id="sequence-frame-result" interactionOperator="alt" covered="lifeline-00041f-00043e-00043a-000443-00043f-000430-000442-000435-00043b-00044c lifeline-00041c-000430-000433-000430-000437-000438-00043d lifeline-00041e-00043f-00043b-000430-000442-000430 lifeline-000423-000432-000435-000434-00043e-00043c-00043b-000435-00043d-000438-00044f">
+        <operand xmi:type="uml:InteractionOperand" xmi:id="sequence-frame-result-operand-1">
+          <guard xmi:type="uml:InteractionConstraint" xmi:id="sequence-frame-result-operand-1-guard"><specification xmi:type="uml:LiteralString" xmi:id="sequence-frame-result-operand-1-guard-specification" value="оплата прошла"/></guard>
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="sequence-message-success-send" covered="lifeline-00041e-00043f-00043b-000430-000442-000430" message="sequence-message-success"/>
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="sequence-message-success-receive" covered="lifeline-00041c-000430-000433-000430-000437-000438-00043d" message="sequence-message-success"/>
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="sequence-message-confirm-send" covered="lifeline-00041c-000430-000433-000430-000437-000438-00043d" message="sequence-message-confirm"/>
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="sequence-message-confirm-receive" covered="lifeline-00041f-00043e-00043a-000443-00043f-000430-000442-000435-00043b-00044c" message="sequence-message-confirm"/>
+          <fragment xmi:type="uml:CombinedFragment" xmi:id="sequence-frame-notify-frame" interactionOperator="opt" covered="lifeline-00041c-000430-000433-000430-000437-000438-00043d lifeline-000423-000432-000435-000434-00043e-00043c-00043b-000435-00043d-000438-00044f">
+            <operand xmi:type="uml:InteractionOperand" xmi:id="sequence-frame-notify-frame-operand-1">
+              <guard xmi:type="uml:InteractionConstraint" xmi:id="sequence-frame-notify-frame-operand-1-guard"><specification xmi:type="uml:LiteralString" xmi:id="sequence-frame-notify-frame-operand-1-guard-specification" value="уведомления включены"/></guard>
+              <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="sequence-message-notify-send" covered="lifeline-00041c-000430-000433-000430-000437-000438-00043d" message="sequence-message-notify"/>
+              <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="sequence-message-notify-receive" covered="lifeline-000423-000432-000435-000434-00043e-00043c-00043b-000435-00043d-000438-00044f" message="sequence-message-notify"/>
+            </operand>
+          </fragment>
+        </operand>
+        <operand xmi:type="uml:InteractionOperand" xmi:id="sequence-frame-result-operand-2">
+          <guard xmi:type="uml:InteractionConstraint" xmi:id="sequence-frame-result-operand-2-guard"><specification xmi:type="uml:LiteralString" xmi:id="sequence-frame-result-operand-2-guard-specification" value="else"/></guard>
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="sequence-message-failed-send" covered="lifeline-00041e-00043f-00043b-000430-000442-000430" message="sequence-message-failed"/>
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="sequence-message-failed-receive" covered="lifeline-00041c-000430-000433-000430-000437-000438-00043d" message="sequence-message-failed"/>
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="sequence-message-retry-send" covered="lifeline-00041c-000430-000433-000430-000437-000438-00043d" message="sequence-message-retry"/>
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="sequence-message-retry-receive" covered="lifeline-00041f-00043e-00043a-000443-00043f-000430-000442-000435-00043b-00044c" message="sequence-message-retry"/>
+        </operand>
+      </fragment>
+      <message xmi:id="sequence-message-order" name="Оформить заказ" messageSort="synchCall" sendEvent="sequence-message-order-send" receiveEvent="sequence-message-order-receive"/>
+      <message xmi:id="sequence-message-pay" name="Списать оплату" messageSort="synchCall" sendEvent="sequence-message-pay-send" receiveEvent="sequence-message-pay-receive"/>
+      <message xmi:id="sequence-message-success" name="Успех" messageSort="reply" sendEvent="sequence-message-success-send" receiveEvent="sequence-message-success-receive"/>
+      <message xmi:id="sequence-message-confirm" name="Заказ подтверждён" messageSort="reply" sendEvent="sequence-message-confirm-send" receiveEvent="sequence-message-confirm-receive"/>
+      <message xmi:id="sequence-message-notify" name="Отправить уведомление" messageSort="asynchCall" sendEvent="sequence-message-notify-send" receiveEvent="sequence-message-notify-receive"/>
+      <message xmi:id="sequence-message-failed" name="Ошибка оплаты" messageSort="reply" sendEvent="sequence-message-failed-send" receiveEvent="sequence-message-failed-receive"/>
+      <message xmi:id="sequence-message-retry" name="Предложить повторить" messageSort="reply" sendEvent="sequence-message-retry-send" receiveEvent="sequence-message-retry-receive"/>
+      <fragment xmi:type="uml:BehaviorExecutionSpecification" xmi:id="sequence-activation-shop-active" covered="lifeline-00041c-000430-000433-000430-000437-000438-00043d" start="sequence-message-order-receive" finish="sequence-message-retry-send"/>
+    </packagedElement>
+  </uml:Model>
+  <xmi:Extension extender="omp-uml-modeler">
+    <sequence>
+      <activation id="shop-active" participant="Магазин" start="order" end="retry"/>
+    </sequence>
+  </xmi:Extension>
+</xmi:XMI>

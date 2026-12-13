@@ -288,7 +288,7 @@ export function mount() {
 		state.flowMode = false;
 		state.pendingSource = null;
 		state.selected = { type: "node", node };
-		render();
+		focusNode(node);
 	}
 
 	function chooseFlowMode() {
@@ -338,7 +338,8 @@ export function mount() {
 		state.selected = { type: "node", node };
 		render();
 		const p = position(node.name);
-		scroll.scrollTo({ left: Math.max(0, p.x - 100), top: Math.max(0, p.y - 100), behavior: "smooth" });
+		const size = geometry(node);
+		scroll.scrollTo({ left: Math.max(0, p.x + size.cx - scroll.clientWidth / 2), top: Math.max(0, p.y + size.cy - scroll.clientHeight / 2), behavior: "auto" });
 	}
 
 	function focusFlow(flow) {
@@ -346,7 +347,7 @@ export function mount() {
 		if (!line) return;
 		state.selected = { type: "flow", flow };
 		render();
-		scroll.scrollTo({ left: Math.max(0, (line.from.x + line.to.x) / 2 - 100), top: Math.max(0, (line.from.y + line.to.y) / 2 - 100), behavior: "smooth" });
+		scroll.scrollTo({ left: Math.max(0, (line.from.x + line.to.x) / 2 - scroll.clientWidth / 2), top: Math.max(0, (line.from.y + line.to.y) / 2 - scroll.clientHeight / 2), behavior: "auto" });
 	}
 
 	function renderNavigation() {

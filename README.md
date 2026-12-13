@@ -22,7 +22,7 @@ The extension provides ten tools:
 - `uml_activity_diagram` and `open_uml_activity_diagram` create and reopen activity diagrams.
 - `uml_erd_diagram` and `open_uml_erd_diagram` create and reopen entity-relationship models.
 
-Class diagrams support classes, interfaces, enumerations, all supported relationship kinds, comments, multiplicities, attributes, and operations. Sequence diagrams support actors, lifelines, and ordered synchronous, asynchronous, reply, create, and delete messages. Use-case diagrams support actors, use cases, associations, includes, extensions, and generalizations. ERD diagrams support entities, typed fields, field comments, standalone comments, primary and foreign keys, nullable fields, and 1:1, 1:N, N:1, and N:M cardinality relationships. Drag diagram elements to place them. **Write XMI** persists canonical XML and forwards the complete model to OMP as a user message. The editor downloads diagrams as SVG, PNG, or JPEG.
+Class diagrams support classes, interfaces, enumerations, all supported relationship kinds, comments, multiplicities, attributes, and operations. Sequence diagrams support actors, lifelines, synchronous, asynchronous, reply, create, and delete messages, execution activations, and nested `alt`, `opt`, `loop`, and `par` frames. Use-case diagrams support actors, use cases, associations, includes, extensions, and generalizations. ERD diagrams support entities, typed fields, field comments, standalone comments, primary and foreign keys, nullable fields, and 1:1, 1:N, N:1, and N:M cardinality relationships. Drag diagram elements to place them. **Write XMI** persists canonical XML and forwards the complete model to OMP as a user message. The editor downloads diagrams as SVG, PNG, or JPEG.
 
 Class, sequence, and use-case semantic data stays in standard UML 2.5 XMI. ERD entities use UML classes, fields use UML properties, and relationships use UML associations. ERD cardinality types and key flags, along with manual positions, are stored in the `omp-uml-modeler` XMI extension. Tools that discard XMI extensions preserve ERD entities and UML associations but may discard ERD-specific metadata and positions.
 
@@ -31,6 +31,7 @@ Class, sequence, and use-case semantic data stays in standard UML 2.5 XMI. ERD e
 The checkout examples exercise every relationship kind supported by their diagram type:
 
 - [`examples/checkout-sequence.xmi`](examples/checkout-sequence.xmi) follows checkout from the customer through payment and order services.
+- [`examples/checkout-fragments-sequence.xmi`](examples/checkout-fragments-sequence.xmi) shows payment alternatives, an optional notification, and an activation.
 - [`examples/checkout-use-case.xmi`](examples/checkout-use-case.xmi) connects shopper roles to checkout use cases.
 - [`examples/checkout-erd.xmi`](examples/checkout-erd.xmi) provides editable checkout entities, primary and foreign keys, and all four ERD cardinality types.
 
