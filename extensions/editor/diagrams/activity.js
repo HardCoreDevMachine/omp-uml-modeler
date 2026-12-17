@@ -38,6 +38,15 @@ export function mount() {
 	ensureDiagramShell();
 	diagramName.textContent = "Диаграмма активности";
 
+	function svgScale() {
+		return svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+	}
+
+	function scrollToDiagramPoint(x, y, behavior, horizontalAlignment = 0, verticalAlignment = 0) {
+		const scale = svgScale();
+		scroll.scrollTo({ left: Math.max(0, x * scale - scroll.clientWidth * horizontalAlignment), top: Math.max(0, y * scale - scroll.clientHeight * verticalAlignment), behavior });
+	}
+
 	function esc(value) {
 		return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
 	}
@@ -339,7 +348,7 @@ export function mount() {
 		render();
 		const p = position(node.name);
 		const size = geometry(node);
-		scroll.scrollTo({ left: Math.max(0, p.x + size.cx - scroll.clientWidth / 2), top: Math.max(0, p.y + size.cy - scroll.clientHeight / 2), behavior: "auto" });
+		scrollToDiagramPoint(p.x + size.cx, p.y + size.cy, "auto", 0.5, 0.5);
 	}
 
 	function focusFlow(flow) {
@@ -347,7 +356,7 @@ export function mount() {
 		if (!line) return;
 		state.selected = { type: "flow", flow };
 		render();
-		scroll.scrollTo({ left: Math.max(0, (line.from.x + line.to.x) / 2 - scroll.clientWidth / 2), top: Math.max(0, (line.from.y + line.to.y) / 2 - scroll.clientHeight / 2), behavior: "auto" });
+		scrollToDiagramPoint((line.from.x + line.to.x) / 2, (line.from.y + line.to.y) / 2, "auto", 0.5, 0.5);
 	}
 
 	function renderNavigation() {
@@ -408,7 +417,7 @@ export function mount() {
 		fitButton.onclick = () => {
 			if (state.selected?.type !== "node") return show("Выберите узел.", true);
 			const p = position(state.selected.node.name);
-			scroll.scrollTo({ left: Math.max(0, p.x - 100), top: Math.max(0, p.y - 100), behavior: "smooth" });
+			scrollToDiagramPoint(p.x - 100, p.y - 100, "smooth");
 		};
 	}
 

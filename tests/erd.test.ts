@@ -25,6 +25,13 @@ const model: ErdModel = {
 	layout: { Customer: { x: 80, y: 90 }, Profile: { x: 400, y: 90 }, Order: { x: 80, y: 340 }, Product: { x: 400, y: 340 } },
 };
 
+test("round-trips entity descriptions with and without explicit size", () => {
+	const described: ErdModel = { ...model, entities: model.entities.map((entity, index) => ({ ...entity, ...(index < 2 ? { description: `Entity ${index} & <details>\nsecond line` } : {}), ...(index === 0 ? { size: { width: 320, height: 140 } } : {}) })) };
+	const xml = serializeErdModel(described);
+	expect(parseOwnErdXmi(xml)).toEqual(canonicalizeErdModel(described));
+	expect(() => validateErdModel({ ...described, entities: [{ ...described.entities[0], description: 12 } as never] })).toThrow();
+});
+
 const commentedModel: ErdModel = {
 	...model,
 	entities: model.entities.map(entity => ({
@@ -42,6 +49,21 @@ const commentedModel: ErdModel = {
 	},
 };
 
+const sizedModel: ErdModel = {
+	...model,
+	entities: model.entities.map(entity => entity.name === "Customer" ? { ...entity, size: { width: 360, height: 220 } } : entity),
+};
+
+const groupedModel: ErdModel = {
+	...model,
+	entities: model.entities.map(entity => entity.name === "Customer" ? { ...entity, size: { width: 360, height: 220 }, description: "Customer & <details>" } : entity.name === "Order" ? { ...entity, description: "Orders by customers" } : entity),
+	groups: [
+		{ name: `Checkout & <orders> "quoted" 'single'`, members: ["Order", "Customer"] },
+		{ name: "Catalog", members: ["Product"] },
+		{ name: "Empty", members: [] },
+	],
+};
+
 
 test("serializes ERD entities, keys, and all cardinality relationship kinds as UML XMI", () => {
 	const xml = serializeErdModel(model);
@@ -55,12 +77,90 @@ test("serializes ERD entities, keys, and all cardinality relationship kinds as U
 	expect(parseOwnErdXmi(xml)).toEqual(canonicalizeErdModel(model));
 });
 
+test("round-trips optional entity sizes through ERD metadata", () => {
+	const xml = serializeErdModel(sizedModel);
+
+	expect(xml).toContain('<entity name="Customer" width="360" height="220"/>');
+	expect(parseOwnErdXmi(xml)).toEqual(canonicalizeErdModel(sizedModel));
+});
+test("round-trips ERD groups with entity sizes and descriptions", () => {
+	const xml = serializeErdModel(groupedModel);
+
+	expect(xml).toContain('<group name="Checkout &amp; &lt;orders&gt; &quot;quoted&quot; &apos;single&apos;">');
+	expect(xml).toContain('<member entity="Customer"/>');
+	expect(parseOwnErdXmi(xml)).toEqual(canonicalizeErdModel(groupedModel));
+});
+
+test("round-trips empty ERD groups", () => {
+	const emptyGroupModel: ErdModel = { ...model, groups: [{ name: "Unassigned", members: [] }] };
+	const xml = serializeErdModel(emptyGroupModel);
+
+	expect(xml).toContain('<group name="Unassigned"/>');
+	expect(parseOwnErdXmi(xml)).toEqual(canonicalizeErdModel(emptyGroupModel));
+});
+
+
+test("opens legacy ERD XMI without group or entity size metadata", () => {
+	const xml = serializeErdModel(model);
+
+	expect(xml).not.toContain("<entity ");
+	expect(xml).not.toContain("<group ");
+	expect(parseOwnErdXmi(xml)).toEqual(canonicalizeErdModel(model));
+});
+
 test("round-trips field comments and standalone comments with IDs, text, and layout", () => {
 	const xml = serializeErdModel(commentedModel);
 
 	expect(xml).toContain('<ownedComment xmi:id="comment-');
 	expect(xml).toContain('comment="Customer&apos;s &lt;email&gt; &amp; &quot;quoted&quot;; literal &amp;amp;"');
 	expect(parseOwnErdXmi(xml)).toEqual(canonicalizeErdModel(commentedModel));
+});
+
+test("validates ERD group names and members", () => {
+	const duplicateGroups: ErdModel = { ...model, groups: [{ name: "Domain", members: [] }, { name: " Domain ", members: [] }] };
+	const duplicateMembers: ErdModel = { ...model, groups: [{ name: "Domain", members: ["Customer", " Customer "] }] };
+	const missingMember: ErdModel = { ...model, groups: [{ name: "Domain", members: ["Missing"] }] };
+	const emptyName: ErdModel = { ...model, groups: [{ name: " ", members: [] }] };
+
+	expect(() => validateErdModel(duplicateGroups)).toThrow('duplicate ERD group "Domain"');
+	expect(() => validateErdModel(duplicateMembers)).toThrow('duplicate member in ERD group "Domain"');
+	expect(() => validateErdModel(missingMember)).toThrow('ERD group "Domain" references unknown entity "Missing"');
+	expect(() => validateErdModel(emptyName)).toThrow("ERD group name must be a non-empty string");
+});
+
+test("rejects invalid ERD group metadata", () => {
+	const xml = serializeErdModel(groupedModel);
+	const unknownMember = xml.replace('<member entity="Customer"/>', '<member entity="Missing"/>');
+	const duplicateGroup = xml.replace("</erd>", '      <group name="Catalog"/>\n    </erd>');
+	const duplicateMember = xml.replace('<member entity="Customer"/>', '<member entity="Customer"/>\n        <member entity="Customer"/>');
+
+	expect(() => parseOwnErdXmi(unknownMember)).toThrow('references unknown entity "Missing"');
+	expect(() => parseOwnErdXmi(duplicateGroup)).toThrow('duplicate ERD group metadata for "Catalog"');
+	expect(() => parseOwnErdXmi(duplicateMember)).toThrow('duplicate ERD group member metadata');
+});
+
+test("validates positive finite optional entity sizes", () => {
+	const zeroWidth: ErdModel = {
+		...model,
+		entities: model.entities.map(entity => entity.name === "Customer" ? { ...entity, size: { width: 0, height: 220 } } : entity),
+	};
+	const infiniteHeight: ErdModel = {
+		...model,
+		entities: model.entities.map(entity => entity.name === "Customer" ? { ...entity, size: { width: 360, height: Infinity } } : entity),
+	};
+
+	expect(() => validateErdModel(zeroWidth)).toThrow('ERD entity "Customer" size must use positive finite width and height');
+	expect(() => validateErdModel(infiniteHeight)).toThrow('ERD entity "Customer" size must use positive finite width and height');
+});
+
+test("rejects invalid, duplicate, and orphaned entity size metadata", () => {
+	const xml = serializeErdModel(sizedModel);
+	const duplicate = xml.replace("</erd>", '      <entity name="Customer" width="360" height="220"/>\n    </erd>');
+	const orphan = xml.replace('<entity name="Customer"', '<entity name="Missing"');
+
+	expect(() => parseOwnErdXmi(xml.replace('width="360"', 'width="0"'))).toThrow('ERD entity metadata for "Customer" must use positive finite width and height');
+	expect(() => parseOwnErdXmi(duplicate)).toThrow('duplicate ERD entity metadata for "Customer"');
+	expect(() => parseOwnErdXmi(orphan)).toThrow('ERD entity metadata references unknown entity "Missing"');
 });
 
 test("validates ERD comment fields and comment layout targets", () => {
@@ -88,8 +188,12 @@ test("rejects malformed optional comment fields at the ERD tool boundary", async
 	umlModelerExtension(pi as never);
 	const tool = registered.find(value => value.name === "uml_erd_diagram");
 	expect(tool?.execute).toBeDefined();
-	const malformed = JSON.stringify({ ...model, entities: [{ ...model.entities[0], fields: [{ ...model.entities[0].fields[0], comment: 42 }] }] });
-	await expect(tool!.execute!("id", { model: malformed }, undefined, undefined, undefined)).rejects.toThrow("supported ERD model shape");
+	const malformedComment = JSON.stringify({ ...model, entities: [{ ...model.entities[0], fields: [{ ...model.entities[0].fields[0], comment: 42 }] }] });
+	const malformedSize = JSON.stringify({ ...model, entities: model.entities.map(entity => entity.name === "Customer" ? { ...entity, size: { width: "360", height: 220 } } : entity) });
+	const malformedGroups = JSON.stringify({ ...model, groups: [{ name: "Domain", members: ["Customer", 42] }] });
+	await expect(tool!.execute!("id", { model: malformedComment }, undefined, undefined, undefined)).rejects.toThrow("supported ERD model shape");
+	await expect(tool!.execute!("id", { model: malformedSize }, undefined, undefined, undefined)).rejects.toThrow("supported ERD model shape");
+	await expect(tool!.execute!("id", { model: malformedGroups }, undefined, undefined, undefined)).rejects.toThrow("supported ERD model shape");
 });
 
 test("rejects an ERD relationship whose entity does not exist", () => {

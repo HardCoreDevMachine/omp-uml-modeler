@@ -4,8 +4,9 @@ export function createDrag({ svg, state, position, onMove, onEnd, threshold = 0 
     if (!drag || drag.pointerId !== event.pointerId) return;
     const dx = event.clientX - drag.clientX, dy = event.clientY - drag.clientY;
     if (!drag.moved && Math.hypot(dx, dy) < threshold) return;
+    const zoom = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
     drag.moved = true;
-    onMove(drag.item, { x: drag.x + dx, y: drag.y + dy });
+    onMove(drag.item, { x: drag.x + dx / zoom, y: drag.y + dy / zoom });
   });
   function end(event) {
     const drag = state.drag;

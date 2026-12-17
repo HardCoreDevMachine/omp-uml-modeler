@@ -23,10 +23,11 @@ Use a class diagram for a design involving several classes and their relationshi
 
 1. Inspect the relevant project code and existing models. Preserve existing meaning.
 2. Select the matching open tool if the user requests an existing plugin XMI. Pass its project-relative `path`.
-3. Otherwise construct a model from the shapes below. Call the matching create tool with `model` as a JSON-encoded string. An optional `path` must be project-relative and end in `.xmi`.
-4. Check the destination before creating a model. Create tools write the initial XMI before the editor opens. Do not overwrite an existing file without the user's request.
-5. Give the user the returned local editor URL and file path. The URL works only while the host session is running.
-6. Wait for the user to confirm in the editor. Do not call the model approved before confirmation. After confirmation, use the saved XMI as the source of truth.
+3. To revise an existing diagram, use the model and revision returned by the open tool. Preserve unrelated content and call `update_uml_diagram` with the same project-relative `path`, the returned `revision`, and the complete revised `model` as JSON. This opens a proposal without writing the XMI. If the file changed before the proposal, reopen it. At confirmation non-conflicting changes are merged; conflicts require a new proposal. Cancel pending proposals in the editor or with `cancel_uml_diagram_update` using their path and revision.
+4. For a new diagram, construct a model from the shapes below. Call the matching create tool with `model` as a JSON-encoded string. An optional `path` must be project-relative and end in `.xmi`.
+5. Check the destination before creating a model. Create tools write the initial XMI before the editor opens and reject existing files. Use the update workflow for existing files.
+6. Give the user the returned local editor URL and file path. The URL works only while the host session is running.
+7. Wait for the user to confirm in the editor. Do not call the model approved before confirmation. After confirmation, use the saved XMI as the source of truth.
 
 The default path is under `docs/uml/`. Sequence, use-case, and ERD defaults include their diagram type in the filename. A model needs a non-empty title, unique non-empty item names, and at least one item. Relationship endpoints must name existing items.
 
@@ -78,7 +79,7 @@ Node `kind` is `initial`, `action`, `decision`, `merge`, `fork`, `join`, or `fin
 {"diagramType":"erd","title":"Orders","entities":[{"name":"Customer","fields":[{"name":"id","type":"UUID","isPrimaryKey":true}]},{"name":"Order","fields":[{"name":"customer_id","type":"UUID","isForeignKey":true,"comment":"Customer reference"}]}],"relationships":[{"kind":"one-to-many","source":"Customer","target":"Order"}]}
 ```
 
-Each entity needs `name` and a `fields` array. Each field needs `name` and `type`. Optional field properties are `comment`, `isPrimaryKey`, `isForeignKey`, and `nullable`. Relationship `kind` is `one-to-one`, `one-to-many`, `many-to-one`, or `many-to-many`. Each relationship needs distinct `source` and `target`; `name` is optional. Cardinality is expressed from source to target.
+Each entity needs `name` and a `fields` array. Optional entity properties are `description` and `size` (an object with positive `width` and `height` numbers). Each field needs `name` and `type`. Optional field properties are `comment`, `isPrimaryKey`, `isForeignKey`, and `nullable`. Optional `groups` are objects with a unique `name` and a `members` array of entity names; groups are visual and do not change relationship semantics. Relationship `kind` is `one-to-one`, `one-to-many`, `many-to-one`, or `many-to-many`. Each relationship needs distinct `source` and `target`; `name` is optional. Cardinality is expressed from source to target.
 
 ## Comments and positions
 

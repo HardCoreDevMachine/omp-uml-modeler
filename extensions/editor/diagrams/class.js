@@ -47,6 +47,15 @@ export function mount() {
     statusMessage.timer = window.setTimeout(() => { status.className = ""; }, 3500);
   }
 
+  function svgScale() {
+    return svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+  }
+
+  function scrollToDiagramPoint(x, y, behavior, horizontalAlignment = 0, verticalAlignment = 0) {
+    const scale = svgScale();
+    scroll.scrollTo({ left: Math.max(0, x * scale - scroll.clientWidth * horizontalAlignment), top: Math.max(0, y * scale - scroll.clientHeight * verticalAlignment), behavior });
+  }
+
   function elementByName(name) {
     return state.model.elements.find(item => item.name === name);
   }
@@ -179,7 +188,7 @@ export function mount() {
 
   function panTo(layoutKey) {
     const p = position(layoutKey);
-    scroll.scrollTo({ left: Math.max(0, p.x + width / 2 - scroll.clientWidth / 2), top: Math.max(0, p.y - scroll.clientHeight / 3), behavior: "auto" });
+    scrollToDiagramPoint(p.x + width / 2, p.y, "auto", 0.5, 1 / 3);
   }
 
   function focusElement(name) {
@@ -200,7 +209,7 @@ export function mount() {
     state.selected = { type: "relationship", index };
     render();
     const line = midpoint(relationship.source, relationship.target);
-    scroll.scrollTo({ left: Math.max(0, (line.x1 + line.x2) / 2 - scroll.clientWidth / 2), top: Math.max(0, (line.y1 + line.y2) / 2 - scroll.clientHeight / 2), behavior: "auto" });
+    scrollToDiagramPoint((line.x1 + line.x2) / 2, (line.y1 + line.y2) / 2, "auto", 0.5, 0.5);
   }
 
   function renderNavigation() {
@@ -578,7 +587,7 @@ export function mount() {
           : undefined;
       if (!layoutKey) return statusMessage("Выбери элемент или комментарий.", true);
       const p = position(layoutKey);
-      scroll.scrollTo({ left: Math.max(0, p.x - 100), top: Math.max(0, p.y - 100), behavior: "smooth" });
+      scrollToDiagramPoint(p.x - 100, p.y - 100, "smooth");
     });
   }
 

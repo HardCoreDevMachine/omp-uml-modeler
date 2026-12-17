@@ -50,6 +50,15 @@ export function mount() {
 	inspector.setAttribute("aria-label", "Properties inspector");
 	ensureDiagramShell();
 
+	function svgScale() {
+		return svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+	}
+
+	function scrollToDiagramPoint(x, y, behavior, horizontalAlignment = 0, verticalAlignment = 0) {
+		const scale = svgScale();
+		scroll.scrollTo({ left: Math.max(0, x * scale - scroll.clientWidth * horizontalAlignment), top: Math.max(0, y * scale - scroll.clientHeight * verticalAlignment), behavior });
+	}
+
 	function esc(value) {
 		return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
 	}
@@ -896,7 +905,7 @@ export function mount() {
 
 	function focusItemViewport(name) {
 		const p = position(name);
-		scroll.scrollTo({ left: Math.max(0, p.x - scroll.clientWidth / 2 + 105), top: Math.max(0, p.y - scroll.clientHeight / 3), behavior: "smooth" });
+		scrollToDiagramPoint(p.x + 105, p.y, "smooth", 0.5, 1 / 3);
 	}
 
 	function focusItem(name) {
@@ -911,7 +920,7 @@ export function mount() {
 		if (!message) return;
 		const from = position(message.message.from);
 		const to = position(message.message.to);
-		scroll.scrollTo({ left: Math.max(0, (from.x + to.x) / 2 + 105 - scroll.clientWidth / 2), top: Math.max(0, message.y - scroll.clientHeight / 2), behavior: "smooth" });
+		scrollToDiagramPoint((from.x + to.x) / 2 + 105, message.y, "smooth", 0.5, 0.5);
 	}
 
 	function focusMessage(id) {
@@ -926,7 +935,7 @@ export function mount() {
 	function focusFrameViewport(id) {
 		const frame = state.sequenceLayout?.frameById.get(id);
 		if (!frame) return;
-		scroll.scrollTo({ left: Math.max(0, frame.x + frame.width / 2 - scroll.clientWidth / 2), top: Math.max(0, frame.y - scroll.clientHeight / 3), behavior: "smooth" });
+		scrollToDiagramPoint(frame.x + frame.width / 2, frame.y, "smooth", 0.5, 1 / 3);
 	}
 
 	function focusFrame(id) {
@@ -941,7 +950,7 @@ export function mount() {
 		const end = state.sequenceLayout?.messages.get(activation.end);
 		if (!start || !end) return;
 		const participant = position(activation.participant);
-		scroll.scrollTo({ left: Math.max(0, participant.x + 105 - scroll.clientWidth / 2), top: Math.max(0, (start.y + end.y) / 2 - scroll.clientHeight / 2), behavior: "smooth" });
+		scrollToDiagramPoint(participant.x + 105, (start.y + end.y) / 2, "smooth", 0.5, 0.5);
 	}
 
 	function focusActivation(id) {
@@ -958,7 +967,7 @@ export function mount() {
 		render();
 		const from = position(relation.source);
 		const to = position(relation.target);
-		scroll.scrollTo({ left: Math.max(0, (from.x + to.x) / 2 + 105 - scroll.clientWidth / 2), top: Math.max(0, (from.y + to.y) / 2 - scroll.clientHeight / 2), behavior: "smooth" });
+		scrollToDiagramPoint((from.x + to.x) / 2 + 105, (from.y + to.y) / 2, "smooth", 0.5, 0.5);
 	}
 
 	function renderNavigation() {
@@ -1085,10 +1094,11 @@ export function mount() {
 		if (!resize || resize.pointerId !== event.pointerId) return;
 		const location = frameLocation(resize.id);
 		if (!location) return;
+		const scale = svgScale();
 		location.item.bounds = {
 			...(location.item.bounds || { x: 0, y: 0 }),
-			width: Math.max(MIN_FRAME_WIDTH, resize.width + event.clientX - resize.clientX),
-			height: Math.max(MIN_FRAME_HEIGHT, resize.height + event.clientY - resize.clientY),
+			width: Math.max(MIN_FRAME_WIDTH, resize.width + (event.clientX - resize.clientX) / scale),
+			height: Math.max(MIN_FRAME_HEIGHT, resize.height + (event.clientY - resize.clientY) / scale),
 		};
 		render();
 	});

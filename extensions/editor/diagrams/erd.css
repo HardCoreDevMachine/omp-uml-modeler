@@ -1,6 +1,7 @@
 
 #diagram .entity,
-#diagram .comment {
+#diagram .comment,
+#diagram .entity-group {
   cursor: move;
 }
 
@@ -12,6 +13,26 @@
 
 #diagram .entity .entity-header {
   fill: var(--entity-header, #45475a);
+}
+
+#diagram .entity .entity-resize-hit {
+  fill: transparent;
+  stroke: none;
+  cursor: nwse-resize;
+  pointer-events: all;
+}
+
+#diagram .entity.selected .entity-resize-hit {
+  fill: transparent;
+  stroke: none;
+  stroke-width: 0;
+}
+
+#diagram .entity .entity-resize {
+  fill: var(--accent, #89b4fa);
+  stroke: var(--bg, #1e1e2e);
+  stroke-width: 1;
+  pointer-events: none;
 }
 
 #diagram .entity.selected rect {
@@ -133,8 +154,40 @@
   stroke-width: 1.2;
 }
 
+#diagram .entity-group .group-boundary {
+  fill: var(--accent, #89b4fa);
+  fill-opacity: .04;
+  stroke: var(--muted, #a6adc8);
+  stroke-dasharray: 8 5;
+  stroke-width: 1.5;
+}
+
+#diagram .entity-group .group-label-background {
+  fill: var(--bg, #1e1e2e);
+  pointer-events: none;
+}
+
+#diagram .entity-group .group-label {
+  fill: var(--muted, #a6adc8);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+#diagram .entity-group.selected .group-boundary {
+  fill-opacity: .08;
+  stroke: var(--accent, #89b4fa);
+  stroke-width: 3;
+}
+
+#diagram .entity-group.selected .group-label {
+  fill: var(--accent, #89b4fa);
+}
+
 #diagram .entity:focus-visible,
-#diagram .comment:focus-visible {
+#diagram .comment:focus-visible,
+#diagram .entity-group:focus-visible {
   outline: 2px solid var(--accent, #89b4fa);
   outline-offset: 3px;
 }
@@ -275,7 +328,8 @@
 }
 
 #inspector .field-flags label,
-#inspector .comment-target {
+#inspector .comment-target,
+#inspector .group-member {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -284,7 +338,8 @@
 }
 
 #inspector .field-flags input,
-#inspector .comment-target input {
+#inspector .comment-target input,
+#inspector .group-member input {
   width: auto;
   margin: 0;
 }
@@ -295,7 +350,8 @@
   font-size: 11px;
 }
 
-#inspector .comment-targets {
+#inspector .comment-targets,
+#inspector .group-members {
   display: grid;
   gap: 5px;
   margin: 14px 0 0;
@@ -304,7 +360,8 @@
   border-radius: 5px;
 }
 
-#inspector .comment-targets legend {
+#inspector .comment-targets legend,
+#inspector .group-members legend {
   padding: 0 4px;
   color: var(--muted, #a6adc8);
   font-size: 12px;

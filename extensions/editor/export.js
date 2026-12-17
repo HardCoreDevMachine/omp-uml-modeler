@@ -11,6 +11,8 @@ export function bindExport({ state, show, background }) {
       copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
       copy.setAttribute('width', String(viewBox.width));
       copy.setAttribute('height', String(viewBox.height));
+      copy.style.width = `${viewBox.width}px`;
+      copy.style.height = `${viewBox.height}px`;
       if (document.documentElement.dataset.theme) copy.dataset.theme = document.documentElement.dataset.theme;
       style.textContent = [...document.styleSheets].flatMap(sheet => [...sheet.cssRules].map(rule => rule.cssText)).join('\n');
       copy.querySelector('defs').prepend(style);
